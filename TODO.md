@@ -311,12 +311,12 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [ ] operation reference (exact semantics + domain restrictions)
   - [ ] example runs (include `1-7-8-9` reference outputs)
 - [ ] Add project hygiene:
-  - [ ] issue templates (bug/feature)
+  - [x] issue templates (bug/feature)
   - [ ] security policy
   - [ ] automated dependency updates (optional)
-- [ ] Add regression fixtures:
-  - [ ] golden outputs for a few digit sets and settings
-  - [ ] CI compares outputs (or checksum) for stability
+- [x] Add regression fixtures:
+  - [x] golden outputs for a few digit sets and settings
+  - [x] CI compares outputs (or checksum) for stability
 
 ---
 
