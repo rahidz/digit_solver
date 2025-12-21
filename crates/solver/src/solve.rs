@@ -1134,6 +1134,10 @@ fn insert_expr(
         ctx.check_stop(config, stats);
         return;
     }
+    if !rendered_uses_only_input_digits(config.digits.as_slice(), expr.rendered()) {
+        ctx.check_stop(config, stats);
+        return;
+    }
 
     let entry = out.entry(expr.value()).or_default();
 
@@ -1150,6 +1154,24 @@ fn insert_expr(
     }
     stats.candidates_kept += 1;
     ctx.check_stop(config, stats);
+}
+
+fn rendered_uses_only_input_digits(digits: &[u8], rendered: &str) -> bool {
+    let mut allowed = [false; 10];
+    for d in digits {
+        if let Some(slot) = allowed.get_mut(*d as usize) {
+            *slot = true;
+        }
+    }
+    for b in rendered.bytes() {
+        if b.is_ascii_digit() {
+            let idx = (b - b'0') as usize;
+            if !allowed.get(idx).copied().unwrap_or(false) {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 fn cap_total_exprs(config: &SolveConfig, state: &mut HashMap<Rational, ExprList>) {
@@ -1223,4 +1245,22 @@ fn next_permutation(items: &mut [u8]) -> bool {
     items.swap(i, j);
     items[i + 1..].reverse();
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rendered_uses_only_input_digits;
+
+    #[test]
+    fn rendered_digit_guard_allows_only_input_digits() {
+        let digits = [1, 7, 8, 9];
+
+        assert!(rendered_uses_only_input_digits(&digits, "17/(8+9)"));
+        assert!(rendered_uses_only_input_digits(&digits, "sqrt(98-17)"));
+        assert!(rendered_uses_only_input_digits(&digits, ".19r"));
+
+        assert!(!rendered_uses_only_input_digits(&digits, "2+7"));
+        assert!(!rendered_uses_only_input_digits(&digits, "inv(10)"));
+        assert!(!rendered_uses_only_input_digits(&digits, ".0"));
+    }
 }

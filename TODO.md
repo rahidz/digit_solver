@@ -288,9 +288,9 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 - [ ] “Continuation list” feature (Telraam: **Vervolglist**):
   - [x] define behavior (show next N missing targets)
   - [x] implement and document
-- [ ] Robust input validation:
-  - [ ] prevent forbidden digits in output
-  - [ ] handle duplicate digits cleanly (e.g., `4,4,4,4`)
+- [x] Robust input validation:
+  - [x] prevent forbidden digits in output
+  - [x] handle duplicate digits cleanly (e.g., `4,4,4,4`)
 - [ ] Localization:
   - [ ] English UI first, optional Dutch strings later
 - [ ] Accessibility:
