@@ -425,11 +425,54 @@ fn solve_unordered(
     let full_mask = (1u16 << n) - 1;
 
     let mut dp: Vec<HashMap<Rational, ExprList>> = vec![HashMap::new(); (full_mask + 1) as usize];
+    let has_duplicate_digits = {
+        let mut seen = [false; 10];
+        let mut dup = false;
+        for d in config.digits.iter() {
+            let idx = d as usize;
+            if idx < seen.len() {
+                if seen[idx] {
+                    dup = true;
+                    break;
+                }
+                seen[idx] = true;
+            }
+        }
+        dup
+    };
+    let mut subset_cache: HashMap<u64, HashMap<Rational, ExprList>> = HashMap::new();
 
     for mask in 1..=full_mask {
         if ctx.check_stop(config, stats) {
             break;
         }
+
+        let subset_key = if has_duplicate_digits {
+            let mut digits: [u8; 4] = [0; 4];
+            let mut len: usize = 0;
+            for (i, d) in config.digits.iter().enumerate() {
+                if ((mask >> i) & 1) == 1 {
+                    digits[len] = d;
+                    len += 1;
+                }
+            }
+            digits[..len].sort_unstable();
+            let mut key: u64 = len as u64;
+            for d in digits.into_iter().take(len) {
+                key = (key << 4) | (d as u64);
+            }
+            Some(key)
+        } else {
+            None
+        };
+
+        if let Some(key) = subset_key
+            && let Some(cached) = subset_cache.get(&key)
+        {
+            dp[mask as usize] = cached.clone();
+            continue;
+        }
+
         stats.states_visited += 1;
         let mut state: HashMap<Rational, ExprList> = HashMap::new();
         let seed_started = Instant::now();
@@ -473,6 +516,10 @@ fn solve_unordered(
         stats.prune_ms = stats
             .prune_ms
             .saturating_add(duration_ms_u64(prune_started.elapsed()));
+
+        if let Some(key) = subset_key {
+            subset_cache.insert(key, state.clone());
+        }
         dp[mask as usize] = state;
         if ctx.check_stop(config, stats) {
             break;

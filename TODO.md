@@ -265,7 +265,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [ ] canonical forms for commutative/associative ops
   - [ ] simplify rationals and obvious identities
 - [ ] Add memoization layers:
-  - [ ] subset → computed results cache
+  - [x] subset → computed results cache (unordered mode, duplicate digits)
   - [ ] disk cache keyed by digits + settings (optional)
 - [ ] Parallelize:
   - [ ] per-subset / per-partition parallel combine
