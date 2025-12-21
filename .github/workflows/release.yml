@@ -52,7 +52,7 @@ jobs:
             cp target/release/telraam "dist/telraam-cli-${{ matrix.os }}"
           fi
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: telraam-cli-${{ matrix.os }}
           path: dist/*
@@ -118,7 +118,7 @@ jobs:
         working-directory: apps/desktop
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: telraam-desktop-${{ matrix.platform }}
           path: apps/desktop/src-tauri/target/release/bundle/**
