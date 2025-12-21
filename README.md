@@ -13,7 +13,7 @@ The project has a working solver, CLI, and a basic desktop UI:
 - Unary ops: `sqrt(x)`, `cbrt(x)`, `sqr(x)`, `cube(x)`, `inv(x)`, `x%`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
 - Desktop UI: Solve + Settings tabs, cancel + preview, status panel (found/smallest missing/last found), optional expression-count instrumentation, settings persistence, save-to-file
 
-See `TODO.md` for what’s next (more unary ops like cube root/reciprocal/percent, cancellation/preview, performance work, releases).
+See `TODO.md` for what’s next (more unary ops like subfactorial/gamma, performance work, releases).
 
 ## Legacy reference
 
