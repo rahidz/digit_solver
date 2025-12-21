@@ -273,7 +273,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 - [x] Instrumentation (counters + timing):
   - [x] candidates generated/kept + states visited
   - [x] total elapsed time + stopped-early indicator
-  - [ ] timings per phase (seed/combine/prune breakdown)
+  - [x] timings per phase (seed/combine/prune breakdown)
 
 ---
 

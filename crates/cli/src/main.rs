@@ -370,6 +370,9 @@ fn sum_stats(mut acc: SolverStats, stats: SolverStats) -> SolverStats {
         .saturating_add(stats.candidates_generated);
     acc.candidates_kept = acc.candidates_kept.saturating_add(stats.candidates_kept);
     acc.states_visited = acc.states_visited.saturating_add(stats.states_visited);
+    acc.seed_ms = acc.seed_ms.saturating_add(stats.seed_ms);
+    acc.combine_ms = acc.combine_ms.saturating_add(stats.combine_ms);
+    acc.prune_ms = acc.prune_ms.saturating_add(stats.prune_ms);
     acc.elapsed_ms = acc.elapsed_ms.saturating_add(stats.elapsed_ms);
     acc.stopped_early = acc.stopped_early || stats.stopped_early;
     acc
@@ -576,6 +579,10 @@ fn render_text_report_best(
         "States visited: {}\n\n",
         result.stats.states_visited
     ));
+    out.push_str(&format!(
+        "Timing (ms): seed={}, combine={}, prune={}\n",
+        result.stats.seed_ms, result.stats.combine_ms, result.stats.prune_ms
+    ));
     out.push_str(&format!("Elapsed: {} ms\n", result.stats.elapsed_ms));
     out.push_str(&format!(
         "Stopped early: {}\n\n",
@@ -735,6 +742,10 @@ fn render_text_report_all(
     out.push_str(&format!(
         "States visited: {}\n\n",
         result.stats.states_visited
+    ));
+    out.push_str(&format!(
+        "Timing (ms): seed={}, combine={}, prune={}\n",
+        result.stats.seed_ms, result.stats.combine_ms, result.stats.prune_ms
     ));
     out.push_str(&format!("Elapsed: {} ms\n", result.stats.elapsed_ms));
     out.push_str(&format!(

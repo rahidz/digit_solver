@@ -54,6 +54,9 @@ type StatsResponse = {
   candidates_generated: number;
   candidates_kept: number;
   states_visited: number;
+  seed_ms: number;
+  combine_ms: number;
+  prune_ms: number;
   elapsed_ms: number;
   stopped_early: boolean;
 };
@@ -584,6 +587,9 @@ function App() {
     lines.push(`Candidates generated: ${resp.stats.candidates_generated}`);
     lines.push(`Candidates kept: ${resp.stats.candidates_kept}`);
     lines.push(`States visited: ${resp.stats.states_visited}`);
+    lines.push(
+      `Timing (ms): seed=${resp.stats.seed_ms} combine=${resp.stats.combine_ms} prune=${resp.stats.prune_ms}`,
+    );
     lines.push(`Elapsed: ${resp.stats.elapsed_ms} ms`);
     lines.push(`Stopped early: ${resp.stats.stopped_early ? "yes" : "no"}`);
     lines.push("");
@@ -626,6 +632,9 @@ function App() {
     lines.push(`Candidates generated: ${resp.stats.candidates_generated}`);
     lines.push(`Candidates kept: ${resp.stats.candidates_kept}`);
     lines.push(`States visited: ${resp.stats.states_visited}`);
+    lines.push(
+      `Timing (ms): seed=${resp.stats.seed_ms} combine=${resp.stats.combine_ms} prune=${resp.stats.prune_ms}`,
+    );
     lines.push(`Elapsed: ${resp.stats.elapsed_ms} ms`);
     lines.push(`Stopped early: ${resp.stats.stopped_early ? "yes" : "no"}`);
     lines.push("");
@@ -822,6 +831,9 @@ function App() {
           candidates_generated: 0,
           candidates_kept: 0,
           states_visited: 0,
+          seed_ms: 0,
+          combine_ms: 0,
+          prune_ms: 0,
           elapsed_ms: 0,
           stopped_early: false,
         },
@@ -842,6 +854,9 @@ function App() {
           candidates_generated: 0,
           candidates_kept: 0,
           states_visited: 0,
+          seed_ms: 0,
+          combine_ms: 0,
+          prune_ms: 0,
           elapsed_ms: 0,
           stopped_early: false,
         },
@@ -1061,6 +1076,18 @@ function App() {
               <div className="stat">
                 <div className="k">Kept</div>
                 <div className="v">{activeStats ? activeStats.candidates_kept : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Seed (ms)</div>
+                <div className="v">{activeStats ? activeStats.seed_ms : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Combine (ms)</div>
+                <div className="v">{activeStats ? activeStats.combine_ms : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Prune (ms)</div>
+                <div className="v">{activeStats ? activeStats.prune_ms : "—"}</div>
               </div>
               <div className="stat">
                 <div className="k">Elapsed (ms)</div>

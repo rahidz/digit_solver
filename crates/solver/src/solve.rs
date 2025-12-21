@@ -298,6 +298,9 @@ pub struct SolverStats {
     pub candidates_generated: u64,
     pub candidates_kept: u64,
     pub states_visited: u64,
+    pub seed_ms: u64,
+    pub combine_ms: u64,
+    pub prune_ms: u64,
     pub elapsed_ms: u64,
     pub stopped_early: bool,
 }
@@ -351,6 +354,10 @@ pub(crate) fn solve_all_limited(config: &SolveConfig, max_per_target: usize) -> 
 
 type ExprList = Vec<Expr>;
 
+fn duration_ms_u64(duration: Duration) -> u64 {
+    duration.as_millis().try_into().unwrap_or(u64::MAX)
+}
+
 fn solve_values(config: &SolveConfig) -> (HashMap<Rational, ExprList>, SolverStats) {
     if config.min_target > config.max_target {
         return (HashMap::new(), SolverStats::default());
@@ -372,7 +379,7 @@ fn solve_values(config: &SolveConfig) -> (HashMap<Rational, ExprList>, SolverSta
     } else {
         solve_unordered(config, &mut stats, &mut ctx)
     };
-    stats.elapsed_ms = started.elapsed().as_millis().try_into().unwrap_or(u64::MAX);
+    stats.elapsed_ms = duration_ms_u64(started.elapsed());
     stats.stopped_early = ctx.stopped;
     (expressions, stats)
 }
@@ -425,7 +432,11 @@ fn solve_unordered(
         }
         stats.states_visited += 1;
         let mut state: HashMap<Rational, ExprList> = HashMap::new();
+        let seed_started = Instant::now();
         seed_literals_for_mask(config, mask, &mut state, stats, ctx);
+        stats.seed_ms = stats
+            .seed_ms
+            .saturating_add(duration_ms_u64(seed_started.elapsed()));
         if ctx.check_stop(config, stats) {
             dp[mask as usize] = state;
             break;
@@ -440,6 +451,7 @@ fn solve_unordered(
             let a = sub;
             let b = mask ^ a;
             if a < b {
+                let combine_started = Instant::now();
                 combine_states(
                     config,
                     &dp[a as usize],
@@ -449,11 +461,18 @@ fn solve_unordered(
                     /*preserve_order=*/ false,
                     ctx,
                 );
+                stats.combine_ms = stats
+                    .combine_ms
+                    .saturating_add(duration_ms_u64(combine_started.elapsed()));
             }
             sub = (sub - 1) & mask;
         }
 
+        let prune_started = Instant::now();
         cap_total_exprs(config, &mut state);
+        stats.prune_ms = stats
+            .prune_ms
+            .saturating_add(duration_ms_u64(prune_started.elapsed()));
         dp[mask as usize] = state;
         if ctx.check_stop(config, stats) {
             break;
@@ -481,7 +500,11 @@ fn solve_ordered(
             stats.states_visited += 1;
 
             let mut state: HashMap<Rational, ExprList> = HashMap::new();
+            let seed_started = Instant::now();
             seed_literals_for_interval(config, i, j, &mut state, stats, ctx);
+            stats.seed_ms = stats
+                .seed_ms
+                .saturating_add(duration_ms_u64(seed_started.elapsed()));
             if ctx.check_stop(config, stats) {
                 dp[i][j] = state;
                 break;
@@ -493,12 +516,20 @@ fn solve_ordered(
                 }
                 let left = &dp[i][k];
                 let right = &dp[k + 1][j];
+                let combine_started = Instant::now();
                 combine_states(
                     config, left, right, &mut state, stats, /*preserve_order=*/ true, ctx,
                 );
+                stats.combine_ms = stats
+                    .combine_ms
+                    .saturating_add(duration_ms_u64(combine_started.elapsed()));
             }
 
+            let prune_started = Instant::now();
             cap_total_exprs(config, &mut state);
+            stats.prune_ms = stats
+                .prune_ms
+                .saturating_add(duration_ms_u64(prune_started.elapsed()));
             dp[i][j] = state;
         }
         if ctx.check_stop(config, stats) {
