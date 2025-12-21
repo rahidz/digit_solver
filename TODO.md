@@ -1,0 +1,316 @@
+# Telraam (Digit Solver) — TODO
+
+Rebuild the classic `Telraam.exe` into a modern, maintainable solver + UI for the generalized “four fours” / digit-expression problem.
+
+**Goal:** for a chosen set of **3 or 4 digits** (e.g. `1,7,8,9`) and a configurable target range (default **0–200**), find the **simplest** mathematical expression for every whole number in-range, using **only those digits** (no other numerals) plus allowed operations.
+
+This TODO starts with an MVP solver that supports only `+ − × ÷` (and parentheses + concatenation), and ends with a polished, distributable desktop app (plus CLI) with a settings panel similar to the original Telraam UI (`telraam_input.png`, `telraam_settings.png`) and output comparable to `1-7-8-9#1.txt`.
+
+---
+
+## Milestone 0 — Project decisions + scaffolding (fast)
+
+- [x] Pick a tech stack for:
+  - [x] **Core solver** (Rust; see `docs/decisions.md`).
+  - [x] **Desktop UI** (Tauri + modern web UI; see `docs/decisions.md`).
+  - [x] **CLI** (Rust; thin wrapper over solver).
+- [x] Define the project layout:
+  - [x] `crates/solver` (library)
+  - [x] `crates/cli` (command line tool)
+  - [x] `apps/desktop` (UI placeholder)
+  - [x] `docs/`
+  - [x] `fixtures/`
+- [x] Add base repo docs:
+  - [x] `README.md`
+  - [x] `LICENSE`
+  - [x] `CONTRIBUTING.md` + issue templates
+- [x] Add CI early:
+  - [x] lint/format + unit tests on PRs
+  - [x] release workflow placeholder (manual)
+
+---
+
+## Milestone 1 — MVP solver (4 ops + concatenation) ✅ “basic but functional”
+
+**Target:** Given digits and max target (default 200), produce `n = expression` for each integer `n` in-range, using:
+
+- binary: `+ − × ÷`
+- grouping: parentheses (as needed)
+- concatenation: e.g. `1` and `7` can form `17`
+- **no unary ops yet**
+- allow “use 3 digits” and “use 4 digits” modes (or “3 or 4” combined mode)
+
+### 1.1 Problem spec + correctness rules
+
+- [x] Decide and document “digit usage” rules (see `docs/decisions.md`).
+- [x] Decide “order” rule (see `docs/decisions.md`).
+- [x] Define concatenation behavior (see `docs/decisions.md`).
+- [x] Define output formatting rules (ASCII MVP; minimal parentheses).
+
+### 1.2 Expression representation + evaluation (exact arithmetic)
+
+- [x] Implement an expression AST (digit literals + concatenations; binary `+ − × ÷`).
+- [x] Track digit usage via subset/interval DP states (no extra digits introduced).
+- [x] Compute a “cost” used for simplicity ranking (weighted op cost + length + stable tie-break).
+- [x] Use **exact rationals** for evaluation in MVP (reduced fractions; safe zero-division handling).
+- [x] Implement basic canonicalization to reduce duplicates (normalize commutative operand order in unordered mode).
+
+### 1.3 Search algorithm (find simplest expression per value)
+
+- [x] Implement DP enumeration:
+  - [x] unordered mode: subset DP over digit masks
+  - [x] ordered mode: interval DP that preserves digit order
+  - [x] keep best K expressions per value per state
+- [x] Add pruning controls:
+  - [x] cap absolute numerator/denominator size
+  - [ ] cap expression cost / length (TODO: configurable)
+  - [ ] cap total retained expressions per state (TODO: configurable)
+- [x] Collect best expressions for integer targets `0..max`.
+
+### 1.4 “Simplicity” / scoring (critical)
+
+Telraam’s “simplest” is subjective; we need a consistent definition.
+
+- [x] Define a scoring function (documented in `docs/decisions.md`):
+  - [x] primary: weighted op cost
+  - [x] secondary: shorter rendered length (incl parentheses)
+  - [x] final: lexicographic tie-break for determinism
+- [x] Add deterministic tie-breaking (reproducible outputs + fixtures).
+
+### 1.5 MVP CLI + example output
+
+- [x] CLI command to run solver:
+  - [x] input digits (`--digits 1,7,8,9`)
+  - [x] `--min`, `--max` (default `0..200`)
+  - [x] `--order true|false`
+  - [x] `--concat true|false`
+  - [x] `--output out.txt`
+  - [ ] `--use` modes (future: optional “allow fewer digits” expert feature)
+- [x] Output format (Telraam-inspired):
+  - [x] header with settings + stats
+  - [x] one best expression per integer; `?` if none
+- [x] Add unit tests + a small golden fixture run (`fixtures/mvp_1-7-8-9_basic_0-20.txt`).
+
+---
+
+## Milestone 2 — Basic desktop UI (modern “Telraam”)
+
+**Target:** replicate the *workflow* shown in `telraam_input.png` and `telraam_settings.png`, but with a modern, accessible UI.
+
+### 2.1 Main window (like `telraam_input.png`)
+
+- [ ] Inputs:
+  - [x] digit entry (3–4 fields + validation)
+  - [x] range `From` / `To` (default `0..200`)
+  - [x] run mode: best-only vs all-solutions (bounded; MVP)
+- [ ] Buttons:
+  - [x] `Start`
+  - [ ] `Cancel` (stop computation gracefully; keep partial results)
+  - [ ] `Preview` (write a partial output file, like Telraam)
+  - [ ] `Close` (native window close is available)
+  - [x] `Clear`
+- [ ] Status widgets (match intent of Telraam):
+  - [x] running log panel
+  - [x] “Smallest missing” integer (like **Kleinste Niet Gev.**)
+  - [x] “Count found” (like **Aantal Gevonden**)
+  - [ ] current target being solved + last-found expression (TODO: once long-running search exists)
+
+### 2.2 Settings tab (like `telraam_settings.png`)
+
+- [ ] Binary ops group:
+  - [x] add/sub/mul/div toggles (MVP)
+  - [x] placeholders for exp/root (disabled, coming soon)
+- [ ] Concatenation group:
+  - [x] enable/disable
+  - [x] “first/last” enumeration order (placeholder; not implemented)
+- [x] “Order” toggle (**Volgorde**) for digit order rule
+- [ ] Advanced ops sections present but disabled until implemented:
+  - [x] unary-on-start-digits group (disabled placeholders)
+  - [x] unary-after-binary group (disabled placeholders)
+  - [ ] “Show expression count” instrumentation checkbox (like **Toon Aantal Expressies**)
+- [x] “Reset to defaults” button (like **Herstel Standaardinstellingen**)
+- [ ] Persist settings:
+  - [x] store last used digits / settings in localStorage (desktop app)
+
+### 2.3 Background compute + cancellation
+
+- [ ] Run solver on a background thread/task (UI stays responsive)
+- [ ] Support cancellation token:
+  - [ ] stop work quickly
+  - [ ] keep best-so-far results
+- [ ] Preview writes a file at any point (0–100% progress)
+
+---
+
+## Milestone 3 — Match Telraam-style output & “all solutions” mode
+
+The example `1-7-8-9#1.txt` includes:
+
+1) a header describing enabled operations, concatenation, and order,  
+2) a best-expression list up to 200,  
+3) a separator, then  
+4) a full list of *all solutions per number* (when “Alle Oplossingen” is enabled).
+
+- [x] Implement “All solutions” mode:
+  - [x] generate multiple expressions per target
+  - [x] deduplicate equivalent expressions (rendered + commutative normalization)
+  - [x] allow a cap per target (to avoid massive files)
+- [ ] Implement file naming conventions:
+  - [ ] default: `digits#run.txt` (e.g. `1-7-8-9#1.txt`)
+  - [ ] preview: `digits#PRErun.txt` (e.g. `1-7-8-9#PRE1.txt`)
+- [x] Ensure output is reproducible:
+  - [x] stable sort order for “all solutions”
+  - [x] include exact settings in header
+
+---
+
+## Milestone 4 — Extend binary operators (exp + root)
+
+The original Telraam supports:
+- binary: `^` (exponentiation), `root` (nth root)
+
+- [ ] Exponentiation `a ^ b`:
+  - [ ] define allowed domains (recommended: integer `b`, small magnitude)
+  - [ ] decide how to print (e.g. `a^b` or `pow(a,b)`)
+  - [ ] add overflow / magnitude caps
+- [ ] Nth root `root(n, x)`:
+  - [ ] define semantics (`x^(1/n)`)
+  - [ ] support exact results when they’re rational/integer; otherwise represent algebraically or disallow in MVP-extended mode
+- [ ] Update scoring to avoid weird “cheats” dominating:
+  - [ ] e.g. treat `^` and `root` as higher cost than `+`
+
+---
+
+## Milestone 5 — Extend unary operators (start-digits + after-binary)
+
+Telraam splits unary ops into:
+
+- **Unary, start numbers**: operations applied directly to digit-literals / concatenations (keeps search smaller)
+- **Unary after binary**: operations applied to any sub-expression result
+
+Implement unary operators in an incremental, testable way:
+
+### 5.1 Square root family
+
+- [ ] `sqrt(x)`:
+  - [ ] exact handling for perfect squares / rationals
+  - [ ] safe handling for negative `x` (disallow)
+- [ ] repeated roots:
+  - [ ] `sqrt(sqrt(x))`
+  - [ ] `sqrt(sqrt(sqrt(x)))`
+- [ ] Decide representation for non-rational intermediate values:
+  - [ ] algebraic-number type (preferred long-term)
+  - [ ] high-precision numeric with “prove integer” checks (fallback)
+
+### 5.2 Factorial family
+
+- [ ] `x!` (factorial):
+  - [ ] domain: non-negative integers only
+  - [ ] cap input size (avoid explosion)
+- [ ] `x!!` (double factorial):
+  - [ ] domain: non-negative integers only
+- [ ] “factorial-of-factorial” (Telraam checkbox **Fac(Fac)**):
+  - [ ] define whether it means applying factorial twice, or just enabling `!!`
+  - [ ] implement accordingly and align UI labels
+
+### 5.3 Decimal point + repeating decimals (overline)
+
+Based on examples like `.1r`, `.19r`, `.(189)r`, and `.8`:
+
+- [ ] Decimal construction:
+  - [ ] allow turning an integer literal into a decimal literal (e.g. `8` → `.8`)
+  - [ ] allow inserting a decimal point into a concatenation (e.g. `19` → `1.9`?) — clarify desired rule
+  - [ ] represent decimals exactly as rationals when finite
+- [ ] Repeating decimals / overline:
+  - [ ] `.xr` means `0.\overline{x}` (e.g. `.7r = 7/9`)
+  - [ ] `.xxr` and `.(xx)r` (as seen in settings screenshot) — define exact meaning
+  - [ ] convert repeat patterns into exact fractions
+- [ ] Ensure formatting does not introduce forbidden digits:
+  - [ ] internal op could be `repeat(x)` printed as `.xr` or `0.\u0305x` (overline) depending on display mode
+
+### 5.4 Square / cube / reciprocal / percent / gamma / subfactorial (later)
+
+Implement these only after the solver is stable and scoring is well-defined:
+
+- [ ] Square `sqr(x)` (Telraam uses `kw(x)` in Dutch output)
+  - [ ] print as `x²` (UI) and `sqr(x)` (file/CLI)
+- [ ] Cube `cube(x)` and cube root
+- [ ] Reciprocal `recip(x)` (print as `1/x` or `x⁻¹` without introducing digit chars)
+- [ ] Percent `pct(x)` (print as `x%` and treat as `x/100`)
+- [ ] Subfactorial `!n` (derangements):
+  - [ ] define and implement integer-only domain
+- [ ] Gamma `Γ(x)`:
+  - [ ] support positive integers at minimum (`Γ(n) = (n−1)!`)
+  - [ ] decide if non-integers are supported (probably not in v1)
+
+---
+
+## Milestone 6 — Performance, pruning, and solver “quality”
+
+As operations grow, brute-force explodes. Invest in solver engineering:
+
+- [ ] Add a clear “search budget” system:
+  - [ ] max expressions generated
+  - [ ] time limit
+  - [ ] per-target cap for all-solutions
+- [ ] Improve deduplication:
+  - [ ] canonical forms for commutative/associative ops
+  - [ ] simplify rationals and obvious identities
+- [ ] Add memoization layers:
+  - [ ] subset → computed results cache
+  - [ ] disk cache keyed by digits + settings (optional)
+- [ ] Parallelize:
+  - [ ] per-subset / per-partition parallel combine
+  - [ ] UI progress aggregation
+- [ ] Instrumentation:
+  - [ ] “expressions tried” counter (Telraam has “Toon Aantal Expressies”)
+  - [ ] timings per phase
+
+---
+
+## Milestone 7 — UX polish + parity with Telraam workflow
+
+- [ ] Better results browsing:
+  - [ ] table of `n` → expression
+  - [ ] filter: missing only, found only
+  - [ ] click to copy expression
+- [ ] “Continuation list” feature (Telraam: **Vervolglist**):
+  - [ ] define behavior (e.g., show next N missing numbers, or append results in chunks)
+  - [ ] implement and document
+- [ ] Robust input validation:
+  - [ ] prevent forbidden digits in output
+  - [ ] handle duplicate digits cleanly (e.g., `4,4,4,4`)
+- [ ] Localization:
+  - [ ] English UI first, optional Dutch strings later
+- [ ] Accessibility:
+  - [ ] keyboard navigation, readable fonts, high contrast theme
+
+---
+
+## Milestone 8 — Professional distribution on GitHub
+
+- [ ] Create a clean release process:
+  - [ ] versioning + changelog
+  - [ ] signed builds if feasible
+  - [ ] artifacts for Windows/macOS/Linux
+- [ ] Add documentation:
+  - [ ] “How it works” solver overview
+  - [ ] operation reference (exact semantics + domain restrictions)
+  - [ ] example runs (include `1-7-8-9` reference outputs)
+- [ ] Add project hygiene:
+  - [ ] issue templates (bug/feature)
+  - [ ] security policy
+  - [ ] automated dependency updates (optional)
+- [ ] Add regression fixtures:
+  - [ ] golden outputs for a few digit sets and settings
+  - [ ] CI compares outputs (or checksum) for stability
+
+---
+
+## Open questions (answer before v1.0)
+
+- [x] What exact definition of “simplest” should we use (string length vs op count vs weighted ops)? (see `docs/decisions.md`)
+- [x] Should “3-or-4 digits” pick the globally simplest expression even if it uses fewer digits? (see `docs/decisions.md`)
+- [x] Should we allow unary ops on *any* intermediate result, or keep Telraam’s “start vs after-binary” split? (see `docs/decisions.md`)
+- [x] How strict should we be about “no other digits” in printed output for ops like reciprocal and percent? (see `docs/decisions.md`)
+- [x] How should digit order interact with concatenation when **Volgorde** is enabled? (see `docs/decisions.md`)

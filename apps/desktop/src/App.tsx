@@ -1,0 +1,706 @@
+import { useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import "./App.css";
+
+type OpRequest = {
+  add: boolean;
+  sub: boolean;
+  mul: boolean;
+  div: boolean;
+};
+
+type SolveRequest = {
+  digits: string;
+  min: number;
+  max: number;
+  concat: boolean;
+  order: boolean;
+  ops: OpRequest;
+  keep_per_value: number;
+};
+
+type SolveLine = { n: number; expr: string | null };
+type StatsResponse = {
+  candidates_generated: number;
+  candidates_kept: number;
+  states_visited: number;
+};
+type SolveResponse = {
+  results: SolveLine[];
+  found: number;
+  smallest_missing: number | null;
+  stats: StatsResponse;
+};
+
+type SolveAllLine = { n: number; exprs: string[] };
+type SolveAllResponse = {
+  results: SolveAllLine[];
+  found: number;
+  smallest_missing: number | null;
+  stats: StatsResponse;
+};
+
+type Tab = "solve" | "settings";
+type Mode = "best" | "all";
+
+const DEFAULT_DIGITS = ["1", "7", "8", "9"];
+const DEFAULT_MIN = 0;
+const DEFAULT_MAX = 200;
+const DEFAULT_OPS: OpRequest = { add: true, sub: true, mul: true, div: true };
+const DEFAULT_OUTPUT = "1-7-8-9#1.txt";
+
+function safeParseJson<T>(raw: string | null): T | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function App() {
+  const [tab, setTab] = useState<Tab>("solve");
+  const [mode, setMode] = useState<Mode>("best");
+  const [digits, setDigits] = useState<string[]>(DEFAULT_DIGITS);
+  const [minTarget, setMinTarget] = useState<number>(DEFAULT_MIN);
+  const [maxTarget, setMaxTarget] = useState<number>(DEFAULT_MAX);
+
+  const [concat, setConcat] = useState<boolean>(true);
+  const [order, setOrder] = useState<boolean>(false);
+  const [ops, setOps] = useState<OpRequest>(DEFAULT_OPS);
+  const [keepPerValue, setKeepPerValue] = useState<number>(6);
+  const [outputPath, setOutputPath] = useState<string>(DEFAULT_OUTPUT);
+
+  const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [responseBest, setResponseBest] = useState<SolveResponse | null>(null);
+  const [responseAll, setResponseAll] = useState<SolveAllResponse | null>(null);
+  const [selectedN, setSelectedN] = useState<number | null>(null);
+
+  const digitsString = useMemo(() => {
+    const cleaned = digits.map((d) => d.trim()).filter((d) => d.length > 0);
+    return cleaned.join(",");
+  }, [digits]);
+
+  useEffect(() => {
+    const saved = safeParseJson<{
+      mode: Mode;
+      digits: string[];
+      minTarget: number;
+      maxTarget: number;
+      concat: boolean;
+      order: boolean;
+      ops: OpRequest;
+      keepPerValue: number;
+      outputPath: string;
+    }>(localStorage.getItem("telraam.settings.v1"));
+
+    if (saved) {
+      if (saved.mode === "best" || saved.mode === "all") setMode(saved.mode);
+      if (Array.isArray(saved.digits)) setDigits(saved.digits);
+      if (typeof saved.minTarget === "number") setMinTarget(saved.minTarget);
+      if (typeof saved.maxTarget === "number") setMaxTarget(saved.maxTarget);
+      if (typeof saved.concat === "boolean") setConcat(saved.concat);
+      if (typeof saved.order === "boolean") setOrder(saved.order);
+      if (saved.ops) setOps(saved.ops);
+      if (typeof saved.keepPerValue === "number") setKeepPerValue(saved.keepPerValue);
+      if (typeof saved.outputPath === "string") setOutputPath(saved.outputPath);
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "telraam.settings.v1",
+      JSON.stringify({
+        mode,
+        digits,
+        minTarget,
+        maxTarget,
+        concat,
+        order,
+        ops,
+        keepPerValue,
+        outputPath,
+      }),
+    );
+  }, [mode, digits, minTarget, maxTarget, concat, order, ops, keepPerValue, outputPath]);
+
+  function updateDigit(index: number, value: string) {
+    const next = [...digits];
+    const trimmed = value.trim();
+    if (trimmed === "") {
+      next[index] = "";
+      setDigits(next);
+      return;
+    }
+    if (!/^\d$/.test(trimmed)) return;
+    next[index] = trimmed;
+    setDigits(next);
+  }
+
+  function resetDefaults() {
+    setMode("best");
+    setDigits(DEFAULT_DIGITS);
+    setMinTarget(DEFAULT_MIN);
+    setMaxTarget(DEFAULT_MAX);
+    setConcat(true);
+    setOrder(false);
+    setOps(DEFAULT_OPS);
+    setKeepPerValue(6);
+    setOutputPath(DEFAULT_OUTPUT);
+    setSelectedN(null);
+  }
+
+  function renderTextReportBest(resp: SolveResponse): string {
+    const opsText = `${ops.add ? "+" : ""}${ops.sub ? "-" : ""}${ops.mul ? "*" : ""}${ops.div ? "/" : ""}`;
+    const lines: string[] = [];
+    lines.push("Telraam (digit-solver)");
+    lines.push("=====================");
+    lines.push("");
+    lines.push(`Digits: ${digitsString.split(",").join("-")}`);
+    lines.push(`Ops: ${opsText || "(none)"}`);
+    lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
+    lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
+    lines.push(`Range: ${minTarget}..${maxTarget}`);
+    lines.push(`Found: ${resp.found}`);
+    lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
+    lines.push("");
+    for (const r of resp.results) {
+      lines.push(`${r.n} = ${r.expr ?? "?"}`);
+    }
+    lines.push("");
+    return lines.join("\n");
+  }
+
+  function renderTextReportAll(resp: SolveAllResponse): string {
+    const opsText = `${ops.add ? "+" : ""}${ops.sub ? "-" : ""}${ops.mul ? "*" : ""}${ops.div ? "/" : ""}`;
+    const lines: string[] = [];
+    lines.push("Telraam (digit-solver)");
+    lines.push("=====================");
+    lines.push("");
+    lines.push(`Digits: ${digitsString.split(",").join("-")}`);
+    lines.push(`Ops: ${opsText || "(none)"}`);
+    lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
+    lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
+    lines.push(`Range: ${minTarget}..${maxTarget}`);
+    lines.push(`Found: ${resp.found}`);
+    lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
+    lines.push("");
+
+    for (const r of resp.results) {
+      lines.push(`${r.n} = ${r.exprs[0] ?? "?"}`);
+    }
+
+    lines.push("");
+    lines.push("====================================");
+    lines.push("");
+
+    for (const r of resp.results) {
+      for (const e of r.exprs) {
+        lines.push(`${r.n} = ${e}`);
+      }
+    }
+
+    lines.push("");
+    return lines.join("\n");
+  }
+
+  async function saveToFile() {
+    const activeResponse = mode === "best" ? responseBest : responseAll;
+    if (!activeResponse) {
+      setError("Nothing to save yet. Run the solver first.");
+      return;
+    }
+    if (!outputPath.trim()) {
+      setError("Output path is empty.");
+      return;
+    }
+
+    setError(null);
+    const contents =
+      mode === "best"
+        ? renderTextReportBest(activeResponse as SolveResponse)
+        : renderTextReportAll(activeResponse as SolveAllResponse);
+    setIsRunning(true);
+    setLog((prev) => [...prev, `Saving to ${outputPath}…`]);
+    try {
+      await invoke("save_text_file", { path: outputPath, contents });
+      setLog((prev) => [...prev, "Saved."]);
+    } catch (e) {
+      const msg = typeof e === "string" ? e : JSON.stringify(e);
+      setError(msg);
+      setLog((prev) => [...prev, `Save failed: ${msg}`]);
+    } finally {
+      setIsRunning(false);
+    }
+  }
+
+  async function runSolve() {
+    setError(null);
+    setResponseBest(null);
+    setResponseAll(null);
+    setSelectedN(null);
+
+    const digitCount = digitsString.split(",").filter(Boolean).length;
+    if (digitCount !== 3 && digitCount !== 4) {
+      setError("Enter exactly 3 or 4 digits.");
+      return;
+    }
+    if (!Number.isFinite(minTarget) || !Number.isFinite(maxTarget)) {
+      setError("Range values must be valid numbers.");
+      return;
+    }
+    if (minTarget > maxTarget) {
+      setError("Min must be ≤ Max.");
+      return;
+    }
+    if (!ops.add && !ops.sub && !ops.mul && !ops.div) {
+      setError("Enable at least one binary operator (+, −, ×, ÷).");
+      return;
+    }
+
+    const request: SolveRequest = {
+      digits: digitsString,
+      min: Math.trunc(minTarget),
+      max: Math.trunc(maxTarget),
+      concat,
+      order,
+      ops,
+      keep_per_value: Math.max(1, Math.trunc(keepPerValue)),
+    };
+
+    setIsRunning(true);
+    const started = performance.now();
+    setLog((prev) => [
+      ...prev,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order}`,
+    ]);
+
+    try {
+      const resp =
+        mode === "best"
+          ? await invoke<SolveResponse>("solve_best", { request })
+          : await invoke<SolveAllResponse>("solve_all", { request });
+      const ms = Math.round(performance.now() - started);
+      if (mode === "best") {
+        setResponseBest(resp as SolveResponse);
+      } else {
+        setResponseAll(resp as SolveAllResponse);
+      }
+      setLog((prev) => [...prev, `Solve finished in ${ms} ms. Found=${resp.found}.`]);
+    } catch (e) {
+      const msg = typeof e === "string" ? e : JSON.stringify(e);
+      setError(msg);
+      setLog((prev) => [...prev, `Solve failed: ${msg}`]);
+    } finally {
+      setIsRunning(false);
+    }
+  }
+
+  const activeFound = mode === "best" ? responseBest?.found : responseAll?.found;
+  const activeSmallestMissing =
+    mode === "best" ? responseBest?.smallest_missing : responseAll?.smallest_missing;
+  const activeStats = mode === "best" ? responseBest?.stats : responseAll?.stats;
+  const hasActiveResponse = mode === "best" ? !!responseBest : !!responseAll;
+
+  const solveView = (
+    <div className="grid">
+      <section className="panel">
+        <h2>Inputs</h2>
+
+        <div className="field">
+          <label>Digits (3 or 4)</label>
+          <div className="digits">
+            {digits.map((d, i) => (
+              <input
+                key={i}
+                inputMode="numeric"
+                className="digit"
+                value={d}
+                maxLength={1}
+                onChange={(e) => updateDigit(i, e.target.value)}
+                disabled={isRunning}
+                aria-label={`Digit ${i + 1}`}
+              />
+            ))}
+          </div>
+          <div className="hint">Allowed: exactly 3 or 4 digits total.</div>
+        </div>
+
+        <div className="row">
+          <div className="field">
+            <label>From</label>
+            <input
+              inputMode="numeric"
+              value={minTarget}
+              onChange={(e) => setMinTarget(Number(e.target.value))}
+              disabled={isRunning}
+            />
+          </div>
+          <div className="field">
+            <label>To</label>
+            <input
+              inputMode="numeric"
+              value={maxTarget}
+              onChange={(e) => setMaxTarget(Number(e.target.value))}
+              disabled={isRunning}
+            />
+          </div>
+        </div>
+
+        <div className="field">
+          <label>Mode</label>
+          <div className="inlineRadios">
+            <label className="check">
+              <input
+                type="radio"
+                name="mode"
+                checked={mode === "best"}
+                onChange={() => setMode("best")}
+                disabled={isRunning}
+              />
+              Best
+            </label>
+            <label className="check">
+              <input
+                type="radio"
+                name="mode"
+                checked={mode === "all"}
+                onChange={() => setMode("all")}
+                disabled={isRunning}
+              />
+              All (limited)
+            </label>
+          </div>
+        </div>
+
+        <div className="buttons">
+          <button onClick={runSolve} disabled={isRunning}>
+            {isRunning ? "Running…" : "Start"}
+          </button>
+          <button
+            onClick={() => {
+              setResponseBest(null);
+              setResponseAll(null);
+              setSelectedN(null);
+              setError(null);
+              setLog([]);
+            }}
+            disabled={isRunning}
+          >
+            Clear
+          </button>
+        </div>
+
+        <div className="field" style={{ marginTop: 12 }}>
+          <label>Output file</label>
+          <input
+            value={outputPath}
+            onChange={(e) => setOutputPath(e.target.value)}
+            disabled={isRunning}
+            placeholder="e.g. 1-7-8-9#1.txt"
+          />
+          <div className="buttons">
+            <button onClick={saveToFile} disabled={isRunning || !hasActiveResponse}>
+              Save
+            </button>
+          </div>
+        </div>
+
+        {error ? <div className="error">{error}</div> : null}
+      </section>
+
+      <section className="panel">
+        <h2>Status</h2>
+
+        <div className="stats">
+          <div className="stat">
+            <div className="k">Found</div>
+            <div className="v">{activeFound ?? "—"}</div>
+          </div>
+          <div className="stat">
+            <div className="k">Smallest missing</div>
+            <div className="v">{activeSmallestMissing ?? "—"}</div>
+          </div>
+          <div className="stat">
+            <div className="k">States</div>
+            <div className="v">{activeStats ? activeStats.states_visited : "—"}</div>
+          </div>
+          <div className="stat">
+            <div className="k">Generated</div>
+            <div className="v">{activeStats ? activeStats.candidates_generated : "—"}</div>
+          </div>
+        </div>
+
+        <div className="log" role="log" aria-label="Run log">
+          {log.length === 0 ? (
+            <div className="muted">Run logs appear here.</div>
+          ) : (
+            log.map((line, i) => (
+              <div key={i} className="logLine">
+                {line}
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section className="panel wide">
+        <h2>Results</h2>
+
+        {!hasActiveResponse ? (
+          <div className="muted">Run the solver to see results.</div>
+        ) : (
+          <div className="results">
+            <div className="resultsHeader">
+              <div className="colN">n</div>
+              <div className="colExpr">expression</div>
+            </div>
+            <div className="resultsBody">
+              {mode === "best"
+                ? responseBest!.results.map((r) => (
+                    <div key={r.n} className={`resultsRow ${r.expr ? "" : "missing"}`}>
+                      <div className="colN">{r.n}</div>
+                      <div
+                        className="colExpr"
+                        title={r.expr ? "Click to copy" : undefined}
+                        onClick={() => {
+                          if (!r.expr) return;
+                          navigator.clipboard.writeText(r.expr).catch(() => undefined);
+                        }}
+                        style={{ cursor: r.expr ? "copy" : "default" }}
+                      >
+                        {r.expr ?? "?"}
+                      </div>
+                    </div>
+                  ))
+                : responseAll!.results.map((r) => {
+                    const best = r.exprs[0] ?? null;
+                    return (
+                      <div
+                        key={r.n}
+                        className={`resultsRow ${best ? "" : "missing"} ${selectedN === r.n ? "selected" : ""}`}
+                        onClick={() => setSelectedN(r.n)}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <div className="colN">{r.n}</div>
+                        <div className="colExpr">
+                          {best ?? "?"}{" "}
+                          <span className="hint">{r.exprs.length > 0 ? `(${r.exprs.length})` : ""}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+            </div>
+
+            {mode === "all" && responseAll && selectedN !== null ? (
+              <div className="details">
+                <div className="detailsHeader">
+                  Solutions for <strong>{selectedN}</strong>
+                </div>
+                <div className="detailsBody">
+                  {(responseAll.results.find((r) => r.n === selectedN)?.exprs ?? []).length === 0 ? (
+                    <div className="muted">No solutions.</div>
+                  ) : (
+                    (responseAll.results.find((r) => r.n === selectedN)?.exprs ?? []).map((e, i) => (
+                      <div
+                        key={i}
+                        className="detailsLine"
+                        onClick={() => navigator.clipboard.writeText(e).catch(() => undefined)}
+                        title="Click to copy"
+                      >
+                        {e}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+
+  const settingsView = (
+    <div className="grid">
+      <section className="panel">
+        <h2>Binary operations</h2>
+        <div className="checks">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={ops.add}
+              onChange={(e) => setOps((p) => ({ ...p, add: e.target.checked }))}
+              disabled={isRunning}
+            />
+            Addition (+)
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={ops.sub}
+              onChange={(e) => setOps((p) => ({ ...p, sub: e.target.checked }))}
+              disabled={isRunning}
+            />
+            Subtraction (−)
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={ops.mul}
+              onChange={(e) => setOps((p) => ({ ...p, mul: e.target.checked }))}
+              disabled={isRunning}
+            />
+            Multiplication (×)
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={ops.div}
+              onChange={(e) => setOps((p) => ({ ...p, div: e.target.checked }))}
+              disabled={isRunning}
+            />
+            Division (÷)
+          </label>
+          <label className="check disabled">
+            <input type="checkbox" checked={false} disabled />
+            Exponentiation (^) — coming soon
+          </label>
+          <label className="check disabled">
+            <input type="checkbox" checked={false} disabled />
+            Root (nth root) — coming soon
+          </label>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Search settings</h2>
+        <div className="checks">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={concat}
+              onChange={(e) => setConcat(e.target.checked)}
+              disabled={isRunning}
+            />
+            Concatenation
+          </label>
+          <div className="inlineRadios">
+            <label className="check disabled">
+              <input type="radio" name="concatOrder" checked={true} disabled />
+              first
+            </label>
+            <label className="check disabled">
+              <input type="radio" name="concatOrder" checked={false} disabled />
+              last
+            </label>
+            <span className="hint">Enumeration order (legacy option; not implemented yet)</span>
+          </div>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={order}
+              onChange={(e) => setOrder(e.target.checked)}
+              disabled={isRunning}
+            />
+            Order (Volgorde)
+          </label>
+        </div>
+
+        <div className="field">
+          <label>Keep-per-value (K)</label>
+          <input
+            inputMode="numeric"
+            value={keepPerValue}
+            onChange={(e) => setKeepPerValue(Number(e.target.value))}
+            disabled={isRunning}
+          />
+          <div className="hint">Higher values can find shorter expressions but increase work.</div>
+        </div>
+
+        <div className="buttons">
+          <button onClick={resetDefaults} disabled={isRunning}>
+            Reset to defaults
+          </button>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Unary (start digits)</h2>
+        <div className="checks">
+          <label className="check disabled">
+            <input type="checkbox" checked={false} disabled />
+            sqrt(x)
+          </label>
+          <label className="check disabled">
+            <input type="checkbox" checked={false} disabled />
+            factorial (x!)
+          </label>
+          <label className="check disabled">
+            <input type="checkbox" checked={false} disabled />
+            decimal / repeating decimal
+          </label>
+        </div>
+        <div className="hint">These match legacy Telraam categories and will be enabled later.</div>
+      </section>
+
+      <section className="panel">
+        <h2>Unary (after binary)</h2>
+        <div className="checks">
+          <label className="check disabled">
+            <input type="checkbox" checked={false} disabled />
+            sqrt(x) after binary
+          </label>
+          <label className="check disabled">
+            <input type="checkbox" checked={false} disabled />
+            factorial (x!) after binary
+          </label>
+        </div>
+        <div className="hint">Keeping this split makes the search space manageable.</div>
+      </section>
+
+      <section className="panel wide">
+        <h2>Notes</h2>
+        <div className="muted">
+          MVP supports only + − × ÷, parentheses, and digit concatenation. Advanced operators will
+          appear here as they’re implemented.
+        </div>
+      </section>
+    </div>
+  );
+
+  return (
+    <div className="appShell">
+      <header className="topbar">
+        <div className="brand">
+          <div className="title">Telraam</div>
+          <div className="subtitle">Digit Solver</div>
+        </div>
+        <nav className="tabs" role="tablist" aria-label="Main tabs">
+          <button
+            className={`tab ${tab === "solve" ? "active" : ""}`}
+            onClick={() => setTab("solve")}
+            role="tab"
+            aria-selected={tab === "solve"}
+          >
+            Telraam
+          </button>
+          <button
+            className={`tab ${tab === "settings" ? "active" : ""}`}
+            onClick={() => setTab("settings")}
+            role="tab"
+            aria-selected={tab === "settings"}
+          >
+            Instellingen
+          </button>
+        </nav>
+      </header>
+
+      <main className="content">{tab === "solve" ? solveView : settingsView}</main>
+    </div>
+  );
+}
+
+export default App;

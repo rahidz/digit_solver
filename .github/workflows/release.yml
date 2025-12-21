@@ -1,0 +1,26 @@
+name: Release (placeholder)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-cli:
+    name: Build CLI (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build -p telraam-cli --release
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telraam-cli-${{ matrix.os }}
+          path: |
+            target/release/telraam
+            target/release/telraam.exe
+

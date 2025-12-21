@@ -1,0 +1,125 @@
+# Decisions (Milestone 0)
+
+This document locks down the key choices needed to start implementing Milestone 1 without constantly revisiting fundamentals.
+
+If we later need to change something, we’ll update this file and treat it like a “design decision log”.
+
+---
+
+## Stack
+
+### Core solver
+
+- **Language:** Rust
+- **Reason:** fast exhaustive search + strong typing, deterministic behavior, and easy cross-platform distribution.
+- **Shape:** a standalone Rust library crate (`crates/solver`) with no UI dependencies.
+
+### CLI
+
+- **Language:** Rust
+- **Reason:** distribution and testing convenience; also useful for regression fixtures and CI.
+
+### Desktop UI
+
+- **Framework:** Tauri (Rust backend) + modern web UI (TypeScript, likely React via Vite)
+- **Reason:** native desktop distribution, modern UX, and ability to call the Rust solver directly.
+
+---
+
+## Repository layout
+
+- `crates/solver` — solver core library
+- `crates/cli` — CLI app
+- `apps/desktop` — Tauri desktop app (React/TypeScript + Rust commands)
+- `docs/` — specifications and design notes
+- `fixtures/` — golden outputs and regression inputs
+
+---
+
+## Solver semantics (v0.1 target)
+
+### Digit usage
+
+- The user provides **either 3 digits or 4 digits**.
+- **Default rule:** use **all provided digits exactly once** in each expression.
+  - If the input contains duplicates (e.g. `4,4,4,4`), each occurrence must be used exactly once.
+- Intermediate values may be negative and/or non-integers; final targets are whole numbers.
+
+### “Volgorde” (digit order)
+
+This matches the original Telraam **Volgorde** checkbox.
+
+- **Volgorde = off (default):** digits are a multiset; any permutation may be used.
+- **Volgorde = on:** digits must appear in the expression leaves **in the given left-to-right order**.
+  - Concatenation is only allowed for **adjacent digits** in that order.
+  - Equivalent view: partition the digit list into contiguous chunks (for concatenated literals), then insert binary operators between chunks with any parenthesization.
+
+### Concatenation
+
+- When enabled, adjacent digits can be concatenated into multi-digit literals (e.g. `1` and `7` → `17`).
+- Concatenation never introduces new digits; it only changes tokenization.
+
+---
+
+## “Simplicity” scoring (definition of “best”)
+
+There is no single universal “simplest”, so we define a deterministic, explainable scoring function.
+
+**Primary objective (default):**
+1) minimize number of operations (binary + unary),
+2) minimize total rendered length (after pretty-printing),
+3) deterministic tie-break (stable).
+
+We will treat different operators with different weights once advanced ops exist:
+
+- `+` / `−` cheapest
+- `×` / `÷` slightly more expensive
+- `^` / `root` more expensive
+- unary ops cost depends on “power” (`!` > `sqrt`, etc.)
+
+This weighting will be configurable later, but the default must remain stable so fixtures don’t churn.
+
+---
+
+## Answers to the open questions from `TODO.md`
+
+### What exact definition of “simplest” should we use?
+
+Use a **weighted cost** (operation count / op weights) as the main metric, with rendered-length as the secondary metric and stable tie-breaking as the last step.
+
+Rationale: matches human intuition better than raw string length, and is robust once unary ops are added.
+
+### Should “3-or-4 digits” pick the globally simplest expression even if it uses fewer digits?
+
+We will **not** default to mixing digit counts in a single run.
+
+- If the user enters 3 digits, the solver searches expressions using exactly those 3.
+- If the user enters 4 digits, the solver searches expressions using exactly those 4.
+
+Rationale: matches the original Telraam behavior and avoids trivial “drop a digit” solutions. We can add an explicit “allow fewer digits” expert option later if desired.
+
+### Should we allow unary ops on any intermediate result?
+
+Default behavior will follow Telraam’s split:
+
+- unary-on-start-numbers (applied to digit-literals / concatenations)
+- unary-after-binary (applied after combining subexpressions)
+
+Rationale: keeps the search space manageable and matches the legacy UI’s mental model. An “expert mode” that allows unrestricted unary application can be added later behind a strong warning.
+
+### How strict should we be about “no other digits” in printed output?
+
+Very strict: **rendered expressions must not contain any numeral characters** outside the provided digits.
+
+Consequences:
+
+- Avoid expanding ops into forms like `1/x` or `/100` unless those digits are actually allowed.
+- Prefer digit-free renderings for special operators:
+  - reciprocal: `inv(x)` (not `1/x`)
+  - percent: `pct(x)` or `x%` (but do not print `/100`)
+
+### How should digit order interact with concatenation when Volgorde is enabled?
+
+When **Volgorde = on**, concatenation can only join digits that are adjacent in the provided order, and the overall expression must consume digits in that order (as leaves of the expression tree).
+
+---

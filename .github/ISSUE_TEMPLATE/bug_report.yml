@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a problem or incorrect solver result
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a bug! If possible, include a small reproducible example (digits + enabled operations + range).
+  - type: input
+    id: digits
+    attributes:
+      label: Digits
+      description: The digit set you used (e.g. 1,7,8,9)
+      placeholder: "1,7,8,9"
+    validations:
+      required: true
+  - type: input
+    id: range
+    attributes:
+      label: Range
+      description: Target range (e.g. 0..200)
+      placeholder: "0..200"
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings / enabled operations
+      description: Which ops were enabled? Was concatenation enabled? Was digit order enforced?
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+

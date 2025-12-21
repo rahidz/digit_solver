@@ -1,0 +1,259 @@
+use clap::Parser;
+use digit_solver::{Digits, OpSet, SolveConfig};
+use std::path::PathBuf;
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "telraam",
+    version,
+    about = "Digit-expression solver (MVP: + - * /, parentheses, concatenation)"
+)]
+struct Cli {
+    /// Digits to use, e.g. "1,7,8,9"
+    #[arg(long)]
+    digits: String,
+
+    /// Minimum target integer (inclusive)
+    #[arg(long, default_value_t = 0)]
+    min: i64,
+
+    /// Maximum target integer (inclusive)
+    #[arg(long, default_value_t = 200)]
+    max: i64,
+
+    /// Enable digit concatenation (e.g. 1 and 7 can form 17)
+    #[arg(long, default_value_t = true, action = clap::ArgAction::Set)]
+    concat: bool,
+
+    /// Enforce digit order (Volgorde)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    order: bool,
+
+    /// Disable addition (+)
+    #[arg(long, default_value_t = false)]
+    no_add: bool,
+
+    /// Disable subtraction (-)
+    #[arg(long, default_value_t = false)]
+    no_sub: bool,
+
+    /// Disable multiplication (*)
+    #[arg(long, default_value_t = false)]
+    no_mul: bool,
+
+    /// Disable division (/)
+    #[arg(long, default_value_t = false)]
+    no_div: bool,
+
+    /// Output file path (omit to print to stdout)
+    #[arg(long)]
+    output: Option<PathBuf>,
+
+    /// Keep up to K best expressions per value per DP state
+    #[arg(long, default_value_t = 6)]
+    keep_per_value: usize,
+
+    /// Print multiple solutions per target (bounded)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    all: bool,
+
+    /// Maximum number of solutions to print per target when --all is enabled
+    #[arg(long, default_value_t = 25)]
+    max_per_target: usize,
+}
+
+fn main() {
+    let cli = Cli::parse();
+    let digits = Digits::parse(&cli.digits).unwrap_or_else(|e| fatal(&e));
+
+    let mut ops = OpSet::all_basic();
+    if cli.no_add {
+        ops.add = false;
+    }
+    if cli.no_sub {
+        ops.sub = false;
+    }
+    if cli.no_mul {
+        ops.mul = false;
+    }
+    if cli.no_div {
+        ops.div = false;
+    }
+
+    let config = SolveConfig {
+        digits,
+        min_target: cli.min,
+        max_target: cli.max,
+        ops,
+        concat: cli.concat,
+        order: cli.order,
+        keep_per_value: cli.keep_per_value,
+        max_abs_numer: 1_000_000_000,
+        max_abs_denom: 1_000_000_000,
+    };
+
+    let rendered = if cli.all {
+        let result = digit_solver::solve_all_limited(&config, cli.max_per_target);
+        render_text_report_all(&config, &result)
+    } else {
+        let result = digit_solver::solve_best(&config);
+        render_text_report_best(&config, &result)
+    };
+
+    match cli.output {
+        Some(path) => {
+            std::fs::write(&path, rendered)
+                .unwrap_or_else(|e| fatal(&format!("failed to write {path:?}: {e}")));
+        }
+        None => print!("{rendered}"),
+    }
+}
+
+fn fatal(message: &str) -> ! {
+    eprintln!("error: {message}");
+    std::process::exit(2);
+}
+
+fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveResult) -> String {
+    let mut out = String::new();
+
+    out.push_str("Telraam (digit-solver)\n");
+    out.push_str("=====================\n\n");
+
+    out.push_str(&format!("Digits: {}\n", config.digits));
+    out.push_str(&format!(
+        "Ops: {}{}{}{}\n",
+        if config.ops.add { "+" } else { "" },
+        if config.ops.sub { "-" } else { "" },
+        if config.ops.mul { "*" } else { "" },
+        if config.ops.div { "/" } else { "" },
+    ));
+    out.push_str(&format!(
+        "Concatenation: {}\n",
+        if config.concat { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Order (Volgorde): {}\n",
+        if config.order { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Range: {}..{}\n",
+        config.min_target, config.max_target
+    ));
+
+    let count_found = result.best.values().filter(|v| v.is_some()).count() as i64;
+    let smallest_missing = (config.min_target..=config.max_target)
+        .find(|n| result.best.get(n).and_then(|v| v.as_ref()).is_none());
+
+    out.push_str(&format!("Found: {count_found}\n"));
+    out.push_str(&format!(
+        "Smallest missing: {}\n",
+        smallest_missing
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| "(none)".to_string())
+    ));
+    out.push_str(&format!(
+        "Candidates generated: {}\n",
+        result.stats.candidates_generated
+    ));
+    out.push_str(&format!(
+        "Candidates kept: {}\n",
+        result.stats.candidates_kept
+    ));
+    out.push_str(&format!(
+        "States visited: {}\n\n",
+        result.stats.states_visited
+    ));
+
+    let width = std::cmp::max(
+        config.min_target.abs().to_string().len(),
+        config.max_target.abs().to_string().len(),
+    );
+
+    for (n, expr) in &result.best {
+        let rhs = match expr {
+            Some(e) => e.rendered(),
+            None => "?",
+        };
+        out.push_str(&format!("{n:>width$} = {rhs}\n"));
+    }
+
+    out
+}
+
+fn render_text_report_all(config: &SolveConfig, result: &digit_solver::SolveAllResult) -> String {
+    let mut out = String::new();
+
+    out.push_str("Telraam (digit-solver)\n");
+    out.push_str("=====================\n\n");
+
+    out.push_str(&format!("Digits: {}\n", config.digits));
+    out.push_str(&format!(
+        "Ops: {}{}{}{}\n",
+        if config.ops.add { "+" } else { "" },
+        if config.ops.sub { "-" } else { "" },
+        if config.ops.mul { "*" } else { "" },
+        if config.ops.div { "/" } else { "" },
+    ));
+    out.push_str(&format!(
+        "Concatenation: {}\n",
+        if config.concat { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Order (Volgorde): {}\n",
+        if config.order { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Range: {}..{}\n",
+        config.min_target, config.max_target
+    ));
+
+    let count_found = result.solutions.values().filter(|v| !v.is_empty()).count() as i64;
+    let smallest_missing = (config.min_target..=config.max_target).find(|n| {
+        result
+            .solutions
+            .get(n)
+            .map(|v| v.is_empty())
+            .unwrap_or(true)
+    });
+
+    out.push_str(&format!("Found: {count_found}\n"));
+    out.push_str(&format!(
+        "Smallest missing: {}\n",
+        smallest_missing
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| "(none)".to_string())
+    ));
+    out.push_str(&format!(
+        "Candidates generated: {}\n",
+        result.stats.candidates_generated
+    ));
+    out.push_str(&format!(
+        "Candidates kept: {}\n",
+        result.stats.candidates_kept
+    ));
+    out.push_str(&format!(
+        "States visited: {}\n\n",
+        result.stats.states_visited
+    ));
+
+    let width = std::cmp::max(
+        config.min_target.abs().to_string().len(),
+        config.max_target.abs().to_string().len(),
+    );
+
+    for (n, exprs) in &result.solutions {
+        let rhs = exprs.first().map(|e| e.rendered()).unwrap_or("?");
+        out.push_str(&format!("{n:>width$} = {rhs}\n"));
+    }
+
+    out.push_str("\n====================================\n\n");
+
+    for (n, exprs) in &result.solutions {
+        for e in exprs {
+            out.push_str(&format!("{n:>width$} = {}\n", e.rendered()));
+        }
+    }
+
+    out
+}

@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a new operation, UI feature, or solver capability
+title: "Feature: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the feature and why it’s useful.
+  - type: textarea
+    id: request
+    attributes:
+      label: What do you want to add?
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why is it useful?
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / examples
+      description: Screenshots, example expressions, or references to legacy Telraam behavior.
+

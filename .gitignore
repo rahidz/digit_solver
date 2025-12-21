@@ -1,0 +1,14 @@
+target/
+.DS_Store
+
+# IDEs
+.idea/
+.vscode/
+
+# OS trash
+Thumbs.db
+
+# Node (for the desktop app later)
+node_modules/
+dist/
+
