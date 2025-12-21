@@ -84,6 +84,48 @@ const DEFAULT_DEC_START = false;
 const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
 
+function digitsHyphenFromCsv(csv: string): string {
+  return csv
+    .split(",")
+    .map((d) => d.trim())
+    .filter(Boolean)
+    .join("-");
+}
+
+function runCounterKey(digitsHyphen: string): string {
+  return `telraam.runCounter.v1.${digitsHyphen}`;
+}
+
+function nextRunNumber(digitsHyphen: string): number {
+  try {
+    const key = runCounterKey(digitsHyphen);
+    const raw = localStorage.getItem(key);
+    const n = Number.parseInt(raw ?? "1", 10);
+    const current = Number.isFinite(n) && n > 0 ? n : 1;
+    localStorage.setItem(key, String(current + 1));
+    return current;
+  } catch {
+    return 1;
+  }
+}
+
+function defaultOutputPath(digitsHyphen: string, run: number): string {
+  return `${digitsHyphen}#${run}.txt`;
+}
+
+function previewPathFromOutputPath(outputPath: string): string {
+  const trimmed = outputPath.trim();
+  if (!trimmed) return "";
+
+  const runMatch = trimmed.match(/^(.*)#(\d+)\.txt$/);
+  if (runMatch) return `${runMatch[1]}#PRE${runMatch[2]}.txt`;
+
+  const txtMatch = trimmed.match(/^(.*)\.txt$/);
+  if (txtMatch) return `${txtMatch[1]}#PRE.txt`;
+
+  return `${trimmed}#PRE.txt`;
+}
+
 function safeParseJson<T>(raw: string | null): T | null {
   if (!raw) return null;
   try {
@@ -118,8 +160,10 @@ function App() {
   const [repeatBlockMaxLen, setRepeatBlockMaxLen] = useState<number>(DEFAULT_REPEAT_BLOCK_MAX_LEN);
   const [keepPerValue, setKeepPerValue] = useState<number>(6);
   const [outputPath, setOutputPath] = useState<string>(DEFAULT_OUTPUT);
+  const [outputPathDirty, setOutputPathDirty] = useState<boolean>(false);
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [responseBest, setResponseBest] = useState<SolveResponse | null>(null);
@@ -155,6 +199,7 @@ function App() {
       ops: OpRequest;
       keepPerValue: number;
       outputPath: string;
+      outputPathDirty: boolean;
     }>(localStorage.getItem("telraam.settings.v1"));
 
     if (saved) {
@@ -189,6 +234,11 @@ function App() {
       }
       if (typeof saved.keepPerValue === "number") setKeepPerValue(saved.keepPerValue);
       if (typeof saved.outputPath === "string") setOutputPath(saved.outputPath);
+      if (typeof saved.outputPathDirty === "boolean") {
+        setOutputPathDirty(saved.outputPathDirty);
+      } else if (typeof saved.outputPath === "string") {
+        setOutputPathDirty(true);
+      }
     }
   }, []);
 
@@ -218,6 +268,7 @@ function App() {
         ops,
         keepPerValue,
         outputPath,
+        outputPathDirty,
       }),
     );
   }, [
@@ -243,6 +294,7 @@ function App() {
     ops,
     keepPerValue,
     outputPath,
+    outputPathDirty,
   ]);
 
   function updateDigit(index: number, value: string) {
@@ -281,6 +333,7 @@ function App() {
     setRepeatBlockMaxLen(DEFAULT_REPEAT_BLOCK_MAX_LEN);
     setKeepPerValue(6);
     setOutputPath(DEFAULT_OUTPUT);
+    setOutputPathDirty(false);
     setSelectedN(null);
   }
 
@@ -354,40 +407,60 @@ function App() {
     return lines.join("\n");
   }
 
+  async function writeToFile(path: string, contents: string, label: string) {
+    if (!path.trim()) {
+      setError("Output path is empty.");
+      return;
+    }
+
+    setError(null);
+    setIsSaving(true);
+    setLog((prev) => [...prev, `${label}: ${path}…`]);
+    try {
+      await invoke("save_text_file", { path, contents });
+      setLog((prev) => [...prev, `${label}: done.`]);
+    } catch (e) {
+      const msg = typeof e === "string" ? e : JSON.stringify(e);
+      setError(msg);
+      setLog((prev) => [...prev, `${label} failed: ${msg}`]);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   async function saveToFile() {
     const activeResponse = mode === "best" ? responseBest : responseAll;
     if (!activeResponse) {
       setError("Nothing to save yet. Run the solver first.");
       return;
     }
-    if (!outputPath.trim()) {
-      setError("Output path is empty.");
-      return;
-    }
 
-    setError(null);
     const contents =
       mode === "best"
         ? renderTextReportBest(activeResponse as SolveResponse)
         : renderTextReportAll(activeResponse as SolveAllResponse);
-    setIsRunning(true);
-    setLog((prev) => [...prev, `Saving to ${outputPath}…`]);
-    try {
-      await invoke("save_text_file", { path: outputPath, contents });
-      setLog((prev) => [...prev, "Saved."]);
-    } catch (e) {
-      const msg = typeof e === "string" ? e : JSON.stringify(e);
-      setError(msg);
-      setLog((prev) => [...prev, `Save failed: ${msg}`]);
-    } finally {
-      setIsRunning(false);
+
+    await writeToFile(outputPath, contents, "Save");
+  }
+
+  async function previewToFile() {
+    const activeResponse = mode === "best" ? responseBest : responseAll;
+    if (!activeResponse) {
+      setError("Nothing to preview yet. Start the solver first.");
+      return;
     }
+
+    const previewPath = previewPathFromOutputPath(outputPath);
+    const contents =
+      mode === "best"
+        ? renderTextReportBest(activeResponse as SolveResponse)
+        : renderTextReportAll(activeResponse as SolveAllResponse);
+
+    await writeToFile(previewPath, contents, "Preview");
   }
 
   async function runSolve() {
     setError(null);
-    setResponseBest(null);
-    setResponseAll(null);
     setSelectedN(null);
 
     const digitCount = digitsString.split(",").filter(Boolean).length;
@@ -406,6 +479,12 @@ function App() {
     if (!ops.add && !ops.sub && !ops.mul && !ops.div && !ops.pow && !ops.root) {
       setError("Enable at least one binary operator (+, −, ×, ÷, ^, root).");
       return;
+    }
+
+    if (!outputPathDirty) {
+      const digitsHyphen = digitsHyphenFromCsv(digitsString);
+      const run = nextRunNumber(digitsHyphen);
+      setOutputPath(defaultOutputPath(digitsHyphen, run));
     }
 
     const sqrtStartDepthClamped = Math.max(0, Math.min(3, Math.trunc(sqrtStartDepth)));
@@ -440,6 +519,33 @@ function App() {
 
     setIsRunning(true);
     const started = performance.now();
+
+    if (mode === "best") {
+      const minN = Math.trunc(minTarget);
+      const maxN = Math.trunc(maxTarget);
+      const results: SolveLine[] = [];
+      for (let n = minN; n <= maxN; n++) results.push({ n, expr: null });
+      setResponseBest({
+        results,
+        found: 0,
+        smallest_missing: minN,
+        stats: { candidates_generated: 0, candidates_kept: 0, states_visited: 0 },
+      });
+      setResponseAll(null);
+    } else {
+      const minN = Math.trunc(minTarget);
+      const maxN = Math.trunc(maxTarget);
+      const results: SolveAllLine[] = [];
+      for (let n = minN; n <= maxN; n++) results.push({ n, exprs: [] });
+      setResponseAll({
+        results,
+        found: 0,
+        smallest_missing: minN,
+        stats: { candidates_generated: 0, candidates_kept: 0, states_visited: 0 },
+      });
+      setResponseBest(null);
+    }
+
     setLog((prev) => [
       ...prev,
       `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
@@ -471,6 +577,7 @@ function App() {
     mode === "best" ? responseBest?.smallest_missing : responseAll?.smallest_missing;
   const activeStats = mode === "best" ? responseBest?.stats : responseAll?.stats;
   const hasActiveResponse = mode === "best" ? !!responseBest : !!responseAll;
+  const previewPath = useMemo(() => previewPathFromOutputPath(outputPath), [outputPath]);
 
   const solveView = (
     <div className="grid">
@@ -565,13 +672,20 @@ function App() {
           <label>Output file</label>
           <input
             value={outputPath}
-            onChange={(e) => setOutputPath(e.target.value)}
-            disabled={isRunning}
+            onChange={(e) => {
+              setOutputPath(e.target.value);
+              setOutputPathDirty(true);
+            }}
+            disabled={isRunning || isSaving}
             placeholder="e.g. 1-7-8-9#1.txt"
           />
+          <div className="hint">Preview file: {previewPath || "—"}</div>
           <div className="buttons">
-            <button onClick={saveToFile} disabled={isRunning || !hasActiveResponse}>
+            <button onClick={saveToFile} disabled={isRunning || isSaving || !hasActiveResponse}>
               Save
+            </button>
+            <button onClick={previewToFile} disabled={isSaving || !hasActiveResponse}>
+              Preview
             </button>
           </div>
         </div>

@@ -155,9 +155,9 @@ The example `1-7-8-9#1.txt` includes:
   - [x] generate multiple expressions per target
   - [x] deduplicate equivalent expressions (rendered + commutative normalization)
   - [x] allow a cap per target (to avoid massive files)
-- [ ] Implement file naming conventions:
-  - [ ] default: `digits#run.txt` (e.g. `1-7-8-9#1.txt`)
-  - [ ] preview: `digits#PRErun.txt` (e.g. `1-7-8-9#PRE1.txt`)
+- [x] Implement file naming conventions:
+  - [x] default: `digits#run.txt` (e.g. `1-7-8-9#1.txt`)
+  - [x] preview: `digits#PRErun.txt` (e.g. `1-7-8-9#PRE1.txt`)
 - [x] Ensure output is reproducible:
   - [x] stable sort order for “all solutions”
   - [x] include exact settings in header
