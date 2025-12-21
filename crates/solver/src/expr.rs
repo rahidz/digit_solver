@@ -2,6 +2,37 @@ use std::cmp::Ordering;
 
 use crate::rational::Rational;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ExprOrigin {
+    Start,
+    AfterBinary,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnaryOp {
+    Sqrt,
+}
+
+impl UnaryOp {
+    pub fn op_cost(self) -> i32 {
+        match self {
+            Self::Sqrt => 3,
+        }
+    }
+
+    pub fn apply(self, value: Rational) -> Option<Rational> {
+        match self {
+            Self::Sqrt => value.checked_nth_root_int(2),
+        }
+    }
+
+    pub fn render(self, inner: &Expr) -> String {
+        match self {
+            Self::Sqrt => format!("sqrt({})", inner.rendered()),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BinOp {
     Add,
@@ -77,6 +108,10 @@ enum ExprKind {
     Lit {
         text: String,
     },
+    Unary {
+        op: UnaryOp,
+        inner: Box<Expr>,
+    },
     Bin {
         op: BinOp,
         left: Box<Expr>,
@@ -90,6 +125,7 @@ pub struct Expr {
     value: Rational,
     op_cost: i32,
     rendered: String,
+    origin: ExprOrigin,
 }
 
 impl Expr {
@@ -99,6 +135,22 @@ impl Expr {
             value,
             op_cost: 0,
             rendered: text,
+            origin: ExprOrigin::Start,
+        }
+    }
+
+    pub fn unary(op: UnaryOp, inner: Expr, value: Rational, origin: ExprOrigin) -> Self {
+        let rendered = op.render(&inner);
+        let op_cost = inner.op_cost + op.op_cost();
+        Self {
+            kind: ExprKind::Unary {
+                op,
+                inner: Box::new(inner),
+            },
+            value,
+            op_cost,
+            rendered,
+            origin,
         }
     }
 
@@ -114,6 +166,7 @@ impl Expr {
             value,
             op_cost,
             rendered,
+            origin: ExprOrigin::AfterBinary,
         }
     }
 
@@ -129,22 +182,38 @@ impl Expr {
         &self.rendered
     }
 
+    pub fn origin(&self) -> ExprOrigin {
+        self.origin
+    }
+
     pub fn as_lit_text(&self) -> Option<&str> {
         match &self.kind {
             ExprKind::Lit { text } => Some(text),
-            ExprKind::Bin { .. } => None,
+            ExprKind::Unary { .. } | ExprKind::Bin { .. } => None,
         }
     }
 
     pub fn as_bin(&self) -> Option<(BinOp, &Expr, &Expr)> {
         match &self.kind {
             ExprKind::Bin { op, left, right } => Some((*op, left, right)),
-            ExprKind::Lit { .. } => None,
+            ExprKind::Lit { .. } | ExprKind::Unary { .. } => None,
         }
     }
 
-    pub fn sort_key(&self) -> (i32, usize, &str) {
-        (self.op_cost, self.rendered.len(), self.rendered.as_str())
+    pub fn as_unary(&self) -> Option<(UnaryOp, &Expr)> {
+        match &self.kind {
+            ExprKind::Unary { op, inner } => Some((*op, inner)),
+            ExprKind::Lit { .. } | ExprKind::Bin { .. } => None,
+        }
+    }
+
+    pub fn sort_key(&self) -> (i32, usize, &str, ExprOrigin) {
+        (
+            self.op_cost,
+            self.rendered.len(),
+            self.rendered.as_str(),
+            self.origin,
+        )
     }
 
     pub fn cmp_score_then_render(&self, other: &Self) -> Ordering {
@@ -177,6 +246,7 @@ enum ChildSide {
 fn precedence(expr: &Expr) -> u8 {
     match &expr.kind {
         ExprKind::Lit { .. } => 5,
+        ExprKind::Unary { .. } => 5,
         ExprKind::Bin { op, .. } => op.precedence(),
     }
 }

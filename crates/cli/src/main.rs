@@ -53,6 +53,22 @@ struct Cli {
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     root: bool,
 
+    /// Apply sqrt() to digit literals / concatenations up to this nesting depth (0-3)
+    #[arg(
+        long,
+        default_value_t = 0,
+        value_parser = clap::value_parser!(u8).range(0..=3)
+    )]
+    sqrt_start_depth: u8,
+
+    /// Apply sqrt() after binary ops up to this nesting depth (0-3)
+    #[arg(
+        long,
+        default_value_t = 0,
+        value_parser = clap::value_parser!(u8).range(0..=3)
+    )]
+    sqrt_after_depth: u8,
+
     /// Output file path (omit to print to stdout)
     #[arg(long)]
     output: Option<PathBuf>,
@@ -97,7 +113,12 @@ fn main() {
         ops,
         concat: cli.concat,
         order: cli.order,
+        sqrt_start_depth: cli.sqrt_start_depth,
+        sqrt_after_depth: cli.sqrt_after_depth,
         keep_per_value: cli.keep_per_value,
+        max_expr_cost: None,
+        max_render_len: None,
+        max_total_exprs_per_state: None,
         max_abs_numer: 1_000_000_000,
         max_abs_denom: 1_000_000_000,
     };
@@ -147,6 +168,10 @@ fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveRes
     out.push_str(&format!(
         "Order (Volgorde): {}\n",
         if config.order { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Unary sqrt: start_depth={}, after_depth={}\n",
+        config.sqrt_start_depth, config.sqrt_after_depth
     ));
     out.push_str(&format!(
         "Range: {}..{}\n",
@@ -216,6 +241,10 @@ fn render_text_report_all(config: &SolveConfig, result: &digit_solver::SolveAllR
     out.push_str(&format!(
         "Order (Volgorde): {}\n",
         if config.order { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Unary sqrt: start_depth={}, after_depth={}\n",
+        config.sqrt_start_depth, config.sqrt_after_depth
     ));
     out.push_str(&format!(
         "Range: {}..{}\n",

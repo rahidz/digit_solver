@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
-use crate::expr::{BinOp, Expr};
+use crate::expr::{BinOp, Expr, ExprOrigin, UnaryOp};
 use crate::rational::Rational;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -117,8 +117,29 @@ pub struct SolveConfig {
     pub concat: bool,
     pub order: bool,
 
+    /// Enable `sqrt(x)` applied to digit literals / concatenations, up to this nesting depth.
+    ///
+    /// Examples:
+    /// - depth 0: disabled
+    /// - depth 1: `sqrt(x)`
+    /// - depth 2: `sqrt(sqrt(x))`
+    /// - depth 3: `sqrt(sqrt(sqrt(x)))`
+    pub sqrt_start_depth: u8,
+
+    /// Enable `sqrt(x)` applied after binary ops, up to this nesting depth.
+    pub sqrt_after_depth: u8,
+
     /// Keep up to K best expressions per value in each DP state.
     pub keep_per_value: usize,
+
+    /// Optional pruning: drop expressions above this weighted op-cost.
+    pub max_expr_cost: Option<i32>,
+
+    /// Optional pruning: drop expressions whose rendered form exceeds this length.
+    pub max_render_len: Option<usize>,
+
+    /// Optional pruning: cap the total number of expressions stored per DP state (across all values).
+    pub max_total_exprs_per_state: Option<usize>,
 
     /// Pruning: drop intermediate rationals with huge denominators/numerators.
     pub max_abs_numer: i128,
@@ -134,7 +155,12 @@ impl SolveConfig {
             ops: OpSet::all_basic(),
             concat: true,
             order: false,
+            sqrt_start_depth: 0,
+            sqrt_after_depth: 0,
             keep_per_value: 6,
+            max_expr_cost: None,
+            max_render_len: None,
+            max_total_exprs_per_state: None,
             max_abs_numer: 1_000_000_000,
             max_abs_denom: 1_000_000_000,
         }
@@ -240,6 +266,7 @@ fn solve_unordered(config: &SolveConfig, stats: &mut SolverStats) -> HashMap<Rat
             sub = (sub - 1) & mask;
         }
 
+        cap_total_exprs(config, &mut state);
         dp[mask as usize] = state;
     }
 
@@ -267,6 +294,7 @@ fn solve_ordered(config: &SolveConfig, stats: &mut SolverStats) -> HashMap<Ratio
                 );
             }
 
+            cap_total_exprs(config, &mut state);
             dp[i][j] = state;
         }
     }
@@ -295,7 +323,8 @@ fn seed_literals_for_mask(
         let d = digits[0];
         let lit = Expr::lit(d.to_string(), Rational::from_i64(d as i64));
         stats.candidates_generated += 1;
-        insert_expr(out, lit, config.keep_per_value, stats);
+        insert_expr(config, out, lit.clone(), stats);
+        emit_unary_start(config, lit, out, stats);
         return;
     }
 
@@ -310,7 +339,8 @@ fn seed_literals_for_mask(
         let (text, value) = concat_digits(&perm);
         let lit = Expr::lit(text, value);
         stats.candidates_generated += 1;
-        insert_expr(out, lit, config.keep_per_value, stats);
+        insert_expr(config, out, lit.clone(), stats);
+        emit_unary_start(config, lit, out, stats);
     }
 }
 
@@ -326,7 +356,8 @@ fn seed_literals_for_interval(
         let d = digits[i];
         let lit = Expr::lit(d.to_string(), Rational::from_i64(d as i64));
         stats.candidates_generated += 1;
-        insert_expr(out, lit, config.keep_per_value, stats);
+        insert_expr(config, out, lit.clone(), stats);
+        emit_unary_start(config, lit, out, stats);
         return;
     }
 
@@ -341,7 +372,8 @@ fn seed_literals_for_interval(
     let (text, value) = concat_digits(slice);
     let lit = Expr::lit(text, value);
     stats.candidates_generated += 1;
-    insert_expr(out, lit, config.keep_per_value, stats);
+    insert_expr(config, out, lit.clone(), stats);
+    emit_unary_start(config, lit, out, stats);
 }
 
 fn concat_digits(digits: &[u8]) -> (String, Rational) {
@@ -407,15 +439,90 @@ fn maybe_emit(
 
     let expr = Expr::bin(op, left.clone(), right.clone(), value);
     stats.candidates_generated += 1;
-    insert_expr(out, expr, config.keep_per_value, stats);
+    insert_expr(config, out, expr.clone(), stats);
+    emit_unary_after_binary(config, expr, out, stats);
+}
+
+fn emit_unary_start(
+    config: &SolveConfig,
+    base: Expr,
+    out: &mut HashMap<Rational, ExprList>,
+    stats: &mut SolverStats,
+) {
+    emit_unary_chain(
+        config,
+        base,
+        UnaryOp::Sqrt,
+        config.sqrt_start_depth,
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+}
+
+fn emit_unary_after_binary(
+    config: &SolveConfig,
+    base: Expr,
+    out: &mut HashMap<Rational, ExprList>,
+    stats: &mut SolverStats,
+) {
+    emit_unary_chain(
+        config,
+        base,
+        UnaryOp::Sqrt,
+        config.sqrt_after_depth,
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+}
+
+fn emit_unary_chain(
+    config: &SolveConfig,
+    base: Expr,
+    op: UnaryOp,
+    max_depth: u8,
+    origin: ExprOrigin,
+    out: &mut HashMap<Rational, ExprList>,
+    stats: &mut SolverStats,
+) {
+    if max_depth == 0 {
+        return;
+    }
+
+    let mut current = base;
+    for _ in 0..max_depth {
+        let Some(value) = op.apply(current.value()) else {
+            break;
+        };
+        if value.abs_numer() > config.max_abs_numer || value.abs_denom() > config.max_abs_denom {
+            break;
+        }
+
+        let next = Expr::unary(op, current, value, origin);
+        stats.candidates_generated += 1;
+        insert_expr(config, out, next.clone(), stats);
+        current = next;
+    }
 }
 
 fn insert_expr(
+    config: &SolveConfig,
     out: &mut HashMap<Rational, ExprList>,
     expr: Expr,
-    keep_per_value: usize,
     stats: &mut SolverStats,
 ) {
+    if let Some(max_cost) = config.max_expr_cost
+        && expr.op_cost() > max_cost
+    {
+        return;
+    }
+    if let Some(max_len) = config.max_render_len
+        && expr.rendered().len() > max_len
+    {
+        return;
+    }
+
     let entry = out.entry(expr.value()).or_default();
 
     // Avoid exact duplicates.
@@ -425,10 +532,45 @@ fn insert_expr(
 
     entry.push(expr);
     entry.sort_by(|a, b| a.cmp_score_then_render(b));
-    if entry.len() > keep_per_value {
-        entry.truncate(keep_per_value);
+    if entry.len() > config.keep_per_value {
+        entry.truncate(config.keep_per_value);
     }
     stats.candidates_kept += 1;
+}
+
+fn cap_total_exprs(config: &SolveConfig, state: &mut HashMap<Rational, ExprList>) {
+    let Some(max_total) = config.max_total_exprs_per_state else {
+        return;
+    };
+    if max_total == 0 {
+        state.clear();
+        return;
+    }
+
+    let total: usize = state.values().map(|v| v.len()).sum();
+    if total <= max_total {
+        return;
+    }
+
+    let mut all: Vec<Expr> = Vec::with_capacity(total);
+    for list in state.values_mut() {
+        all.append(list);
+    }
+
+    all.sort_by(|a, b| a.cmp_score_then_render(b));
+    all.truncate(max_total);
+
+    state.clear();
+    for expr in all {
+        state.entry(expr.value()).or_default().push(expr);
+    }
+
+    for list in state.values_mut() {
+        list.sort_by(|a, b| a.cmp_score_then_render(b));
+        if list.len() > config.keep_per_value {
+            list.truncate(config.keep_per_value);
+        }
+    }
 }
 
 fn permutations(digits: &[u8]) -> Vec<Vec<u8>> {

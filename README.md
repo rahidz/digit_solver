@@ -10,9 +10,10 @@ The project has a working solver, CLI, and a basic desktop UI:
 
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
+- Unary ops: `sqrt(x)` (exact-only) with separate “start digits” vs “after binary” depth limits
 - Desktop UI: Solve + Settings tabs, settings persistence, save-to-file
 
-See `TODO.md` for what’s next (unary ops, cancellation/preview, performance work, releases).
+See `TODO.md` for what’s next (more unary ops like factorial/decimals, cancellation/preview, performance work, releases).
 
 ## Legacy reference
 
@@ -40,6 +41,16 @@ Enable `^` and `root`:
 
 ```bash
 cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --pow true --root true
+```
+
+Enable `sqrt(x)` (exact-only):
+
+```bash
+# Apply sqrt() to digit literals/concats (up to 1 level)
+cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --sqrt-start-depth 1
+
+# Apply sqrt() after binary ops (up to 2 levels)
+cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --sqrt-after-depth 2
 ```
 
 All-solutions (bounded per target):

@@ -63,8 +63,8 @@ This TODO starts with an MVP solver that supports only `+ − × ÷` (and parent
   - [x] keep best K expressions per value per state
 - [x] Add pruning controls:
   - [x] cap absolute numerator/denominator size
-  - [ ] cap expression cost / length (TODO: configurable)
-  - [ ] cap total retained expressions per state (TODO: configurable)
+  - [x] cap expression cost / length (config-supported; CLI/UI wiring later)
+  - [x] cap total retained expressions per state (config-supported; CLI/UI wiring later)
 - [x] Collect best expressions for integer targets `0..max`.
 
 ### 1.4 “Simplicity” / scoring (critical)
@@ -192,15 +192,16 @@ Implement unary operators in an incremental, testable way:
 
 ### 5.1 Square root family
 
-- [ ] `sqrt(x)`:
-  - [ ] exact handling for perfect squares / rationals
-  - [ ] safe handling for negative `x` (disallow)
-- [ ] repeated roots:
-  - [ ] `sqrt(sqrt(x))`
-  - [ ] `sqrt(sqrt(sqrt(x)))`
-- [ ] Decide representation for non-rational intermediate values:
-  - [ ] algebraic-number type (preferred long-term)
-  - [ ] high-precision numeric with “prove integer” checks (fallback)
+- [x] `sqrt(x)`:
+  - [x] exact handling for perfect squares / rationals (exact-only)
+  - [x] safe handling for negative `x` (disallow)
+- [x] repeated roots (configurable nesting depth up to 3):
+  - [x] `sqrt(sqrt(x))`
+  - [x] `sqrt(sqrt(sqrt(x)))`
+- [x] Decide representation for non-rational intermediate values:
+  - [x] v0.3: keep exact rationals only (do not generate `sqrt(2)` yet)
+  - [ ] v0.4+: algebraic-number type (preferred long-term)
+  - [ ] fallback: high-precision numeric with “prove integer” checks
 
 ### 5.2 Factorial family
 

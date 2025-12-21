@@ -17,6 +17,8 @@ type SolveRequest = {
   max: number;
   concat: boolean;
   order: boolean;
+  sqrt_start_depth: number;
+  sqrt_after_depth: number;
   ops: OpRequest;
   keep_per_value: number;
 };
@@ -57,6 +59,8 @@ const DEFAULT_OPS: OpRequest = {
   root: false,
 };
 const DEFAULT_OUTPUT = "1-7-8-9#1.txt";
+const DEFAULT_SQRT_START_DEPTH = 0;
+const DEFAULT_SQRT_AFTER_DEPTH = 0;
 
 function safeParseJson<T>(raw: string | null): T | null {
   if (!raw) return null;
@@ -77,6 +81,8 @@ function App() {
   const [concat, setConcat] = useState<boolean>(true);
   const [order, setOrder] = useState<boolean>(false);
   const [ops, setOps] = useState<OpRequest>(DEFAULT_OPS);
+  const [sqrtStartDepth, setSqrtStartDepth] = useState<number>(DEFAULT_SQRT_START_DEPTH);
+  const [sqrtAfterDepth, setSqrtAfterDepth] = useState<number>(DEFAULT_SQRT_AFTER_DEPTH);
   const [keepPerValue, setKeepPerValue] = useState<number>(6);
   const [outputPath, setOutputPath] = useState<string>(DEFAULT_OUTPUT);
 
@@ -100,6 +106,8 @@ function App() {
       maxTarget: number;
       concat: boolean;
       order: boolean;
+      sqrtStartDepth: number;
+      sqrtAfterDepth: number;
       ops: OpRequest;
       keepPerValue: number;
       outputPath: string;
@@ -112,6 +120,8 @@ function App() {
       if (typeof saved.maxTarget === "number") setMaxTarget(saved.maxTarget);
       if (typeof saved.concat === "boolean") setConcat(saved.concat);
       if (typeof saved.order === "boolean") setOrder(saved.order);
+      if (typeof saved.sqrtStartDepth === "number") setSqrtStartDepth(saved.sqrtStartDepth);
+      if (typeof saved.sqrtAfterDepth === "number") setSqrtAfterDepth(saved.sqrtAfterDepth);
       if (saved.ops) {
         setOps({
           add: !!saved.ops.add,
@@ -137,12 +147,26 @@ function App() {
         maxTarget,
         concat,
         order,
+        sqrtStartDepth,
+        sqrtAfterDepth,
         ops,
         keepPerValue,
         outputPath,
       }),
     );
-  }, [mode, digits, minTarget, maxTarget, concat, order, ops, keepPerValue, outputPath]);
+  }, [
+    mode,
+    digits,
+    minTarget,
+    maxTarget,
+    concat,
+    order,
+    sqrtStartDepth,
+    sqrtAfterDepth,
+    ops,
+    keepPerValue,
+    outputPath,
+  ]);
 
   function updateDigit(index: number, value: string) {
     const next = [...digits];
@@ -165,6 +189,8 @@ function App() {
     setConcat(true);
     setOrder(false);
     setOps(DEFAULT_OPS);
+    setSqrtStartDepth(DEFAULT_SQRT_START_DEPTH);
+    setSqrtAfterDepth(DEFAULT_SQRT_AFTER_DEPTH);
     setKeepPerValue(6);
     setOutputPath(DEFAULT_OUTPUT);
     setSelectedN(null);
@@ -180,6 +206,7 @@ function App() {
     lines.push(`Ops: ${opsText || "(none)"}`);
     lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
     lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
+    lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
@@ -201,6 +228,7 @@ function App() {
     lines.push(`Ops: ${opsText || "(none)"}`);
     lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
     lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
+    lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
@@ -278,12 +306,17 @@ function App() {
       return;
     }
 
+    const sqrtStartDepthClamped = Math.max(0, Math.min(3, Math.trunc(sqrtStartDepth)));
+    const sqrtAfterDepthClamped = Math.max(0, Math.min(3, Math.trunc(sqrtAfterDepth)));
+
     const request: SolveRequest = {
       digits: digitsString,
       min: Math.trunc(minTarget),
       max: Math.trunc(maxTarget),
       concat,
       order,
+      sqrt_start_depth: sqrtStartDepthClamped,
+      sqrt_after_depth: sqrtAfterDepthClamped,
       ops,
       keep_per_value: Math.max(1, Math.trunc(keepPerValue)),
     };
@@ -292,7 +325,7 @@ function App() {
     const started = performance.now();
     setLog((prev) => [
       ...prev,
-      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order}`,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth}`,
     ]);
 
     try {
@@ -657,43 +690,49 @@ function App() {
 
       <section className="panel">
         <h2>Unary (start digits)</h2>
-        <div className="checks">
-          <label className="check disabled">
-            <input type="checkbox" checked={false} disabled />
-            sqrt(x)
-          </label>
-          <label className="check disabled">
-            <input type="checkbox" checked={false} disabled />
-            factorial (x!)
-          </label>
-          <label className="check disabled">
-            <input type="checkbox" checked={false} disabled />
-            decimal / repeating decimal
-          </label>
+        <div className="field">
+          <label>sqrt nesting depth</label>
+          <select
+            value={sqrtStartDepth}
+            onChange={(e) => setSqrtStartDepth(Number(e.target.value))}
+            disabled={isRunning}
+          >
+            <option value={0}>0 (disabled)</option>
+            <option value={1}>1 — sqrt(x)</option>
+            <option value={2}>2 — sqrt(sqrt(x))</option>
+            <option value={3}>3 — sqrt(sqrt(sqrt(x)))</option>
+          </select>
+          <div className="hint">
+            Exact-only: sqrt is applied only when the result is a rational perfect square.
+          </div>
         </div>
-        <div className="hint">These match legacy Telraam categories and will be enabled later.</div>
+        <div className="muted">More unary start ops (factorial, decimals, etc.) are planned next.</div>
       </section>
 
       <section className="panel">
         <h2>Unary (after binary)</h2>
-        <div className="checks">
-          <label className="check disabled">
-            <input type="checkbox" checked={false} disabled />
-            sqrt(x) after binary
-          </label>
-          <label className="check disabled">
-            <input type="checkbox" checked={false} disabled />
-            factorial (x!) after binary
-          </label>
+        <div className="field">
+          <label>sqrt nesting depth</label>
+          <select
+            value={sqrtAfterDepth}
+            onChange={(e) => setSqrtAfterDepth(Number(e.target.value))}
+            disabled={isRunning}
+          >
+            <option value={0}>0 (disabled)</option>
+            <option value={1}>1 — sqrt(x)</option>
+            <option value={2}>2 — sqrt(sqrt(x))</option>
+            <option value={3}>3 — sqrt(sqrt(sqrt(x)))</option>
+          </select>
+          <div className="hint">Keeping this split makes the search space manageable.</div>
         </div>
-        <div className="hint">Keeping this split makes the search space manageable.</div>
+        <div className="muted">More unary-after-binary ops (factorial, square, etc.) are planned.</div>
       </section>
 
       <section className="panel wide">
         <h2>Notes</h2>
         <div className="muted">
-          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary operators (sqrt,
-          factorial, decimals, etc.) are planned next.
+          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary sqrt is supported
+          (exact-only), with separate depth limits for “start digits” vs “after binary”.
         </div>
       </section>
     </div>

@@ -73,6 +73,23 @@ For `^` and `root` we intentionally restrict domains to keep the search sane and
   - returns a value only when `x` is an **exact** perfect `n`th power as a rational (both numerator and denominator are perfect `n`th powers)
   - otherwise the operation is not applied
 
+### Unary ops (v0.3 target)
+
+We start with `sqrt(x)` because it’s common, useful, and fits nicely into our current exact-rational evaluator.
+
+- `sqrt(x)`
+  - **exact-only:** applied only when `x` is an exact rational perfect square, i.e. both numerator and denominator are perfect squares
+  - negative `x` is **invalid** (no complex numbers in v0.3)
+  - repeated application is allowed via nesting depth:
+    - depth 1: `sqrt(x)`
+    - depth 2: `sqrt(sqrt(x))`
+    - depth 3: `sqrt(sqrt(sqrt(x)))`
+- Telraam-style split:
+  - **Unary start numbers:** apply to digit literals / concatenations (`sqrt_start_depth`)
+  - **Unary after binary:** apply to any binary-result expression (`sqrt_after_depth`)
+- Non-rational intermediate values:
+  - **not supported yet** (we do not introduce algebraic numbers in v0.3; `sqrt(2)` is simply not generated)
+
 ---
 
 ## “Simplicity” scoring (definition of “best”)
@@ -99,6 +116,7 @@ Current default weights:
 - `×` / `÷`: 2
 - `^`: 4
 - `root`: 5
+- `sqrt`: 3
 
 ---
 
