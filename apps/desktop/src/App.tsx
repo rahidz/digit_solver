@@ -51,6 +51,8 @@ type StatsResponse = {
   candidates_generated: number;
   candidates_kept: number;
   states_visited: number;
+  elapsed_ms: number;
+  stopped_early: boolean;
 };
 type SolveResponse = {
   results: SolveLine[];
@@ -760,7 +762,13 @@ function App() {
         results,
         found: 0,
         smallest_missing: minN,
-        stats: { candidates_generated: 0, candidates_kept: 0, states_visited: 0 },
+        stats: {
+          candidates_generated: 0,
+          candidates_kept: 0,
+          states_visited: 0,
+          elapsed_ms: 0,
+          stopped_early: false,
+        },
       };
       setResponseBest(blank);
       lastBestResponseRef.current = blank;
@@ -774,7 +782,13 @@ function App() {
         results,
         found: 0,
         smallest_missing: minN,
-        stats: { candidates_generated: 0, candidates_kept: 0, states_visited: 0 },
+        stats: {
+          candidates_generated: 0,
+          candidates_kept: 0,
+          states_visited: 0,
+          elapsed_ms: 0,
+          stopped_early: false,
+        },
       });
       setResponseBest(null);
       lastBestResponseRef.current = null;
@@ -991,6 +1005,14 @@ function App() {
               <div className="stat">
                 <div className="k">Kept</div>
                 <div className="v">{activeStats ? activeStats.candidates_kept : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Elapsed (ms)</div>
+                <div className="v">{activeStats ? activeStats.elapsed_ms : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Stopped early</div>
+                <div className="v">{activeStats ? (activeStats.stopped_early ? "yes" : "no") : "—"}</div>
               </div>
               <div className="stat">
                 <div className="k">Cost limit</div>

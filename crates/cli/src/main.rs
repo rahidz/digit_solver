@@ -206,6 +206,24 @@ struct Cli {
     #[arg(long, default_value_t = 6)]
     keep_per_value: usize,
 
+    /// Stop after generating this many candidate expressions (budget).
+    ///
+    /// Note: results may be incomplete if this triggers.
+    #[arg(long)]
+    max_candidates_generated: Option<u64>,
+
+    /// Stop after visiting this many DP states (budget).
+    ///
+    /// Note: results may be incomplete if this triggers.
+    #[arg(long)]
+    max_states_visited: Option<u64>,
+
+    /// Stop after this many milliseconds (budget).
+    ///
+    /// Note: results may be incomplete if this triggers.
+    #[arg(long)]
+    time_limit_ms: Option<u64>,
+
     /// Print multiple solutions per target (bounded)
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     all: bool,
@@ -269,6 +287,9 @@ fn main() {
         max_expr_cost: None,
         max_render_len: None,
         max_total_exprs_per_state: None,
+        max_candidates_generated: cli.max_candidates_generated,
+        max_states_visited: cli.max_states_visited,
+        time_limit_ms: cli.time_limit_ms,
         max_abs_numer: 1_000_000_000,
         max_abs_denom: 1_000_000_000,
     };
@@ -349,6 +370,8 @@ fn sum_stats(mut acc: SolverStats, stats: SolverStats) -> SolverStats {
         .saturating_add(stats.candidates_generated);
     acc.candidates_kept = acc.candidates_kept.saturating_add(stats.candidates_kept);
     acc.states_visited = acc.states_visited.saturating_add(stats.states_visited);
+    acc.elapsed_ms = acc.elapsed_ms.saturating_add(stats.elapsed_ms);
+    acc.stopped_early = acc.stopped_early || stats.stopped_early;
     acc
 }
 
@@ -511,6 +534,21 @@ fn render_text_report_best(
         config.repeat_block_max_len
     ));
     out.push_str(&format!(
+        "Budget: max_candidates_generated={}, max_states_visited={}, time_limit_ms={}\n",
+        config
+            .max_candidates_generated
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "(none)".to_string()),
+        config
+            .max_states_visited
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "(none)".to_string()),
+        config
+            .time_limit_ms
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "(none)".to_string()),
+    ));
+    out.push_str(&format!(
         "Range: {}..{}\n",
         config.min_target, config.max_target
     ));
@@ -537,6 +575,15 @@ fn render_text_report_best(
     out.push_str(&format!(
         "States visited: {}\n\n",
         result.stats.states_visited
+    ));
+    out.push_str(&format!("Elapsed: {} ms\n", result.stats.elapsed_ms));
+    out.push_str(&format!(
+        "Stopped early: {}\n\n",
+        if result.stats.stopped_early {
+            "yes"
+        } else {
+            "no"
+        }
     ));
 
     let width = std::cmp::max(
@@ -642,6 +689,21 @@ fn render_text_report_all(
         config.repeat_block_max_len
     ));
     out.push_str(&format!(
+        "Budget: max_candidates_generated={}, max_states_visited={}, time_limit_ms={}\n",
+        config
+            .max_candidates_generated
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "(none)".to_string()),
+        config
+            .max_states_visited
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "(none)".to_string()),
+        config
+            .time_limit_ms
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "(none)".to_string()),
+    ));
+    out.push_str(&format!(
         "Range: {}..{}\n",
         config.min_target, config.max_target
     ));
@@ -673,6 +735,15 @@ fn render_text_report_all(
     out.push_str(&format!(
         "States visited: {}\n\n",
         result.stats.states_visited
+    ));
+    out.push_str(&format!("Elapsed: {} ms\n", result.stats.elapsed_ms));
+    out.push_str(&format!(
+        "Stopped early: {}\n\n",
+        if result.stats.stopped_early {
+            "yes"
+        } else {
+            "no"
+        }
     ));
 
     let width = std::cmp::max(

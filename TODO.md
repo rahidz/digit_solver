@@ -250,10 +250,17 @@ Implement these only after the solver is stable and scoring is well-defined:
 
 As operations grow, brute-force explodes. Invest in solver engineering:
 
-- [ ] Add a clear “search budget” system:
-  - [ ] max expressions generated
-  - [ ] time limit
-  - [ ] per-target cap for all-solutions
+- [x] Add solver-level “search budgets” (best-effort early stop; results may be incomplete):
+  - [x] max candidates generated
+  - [x] max DP states visited
+  - [x] time limit (ms)
+- [x] Expose budgets in the CLI:
+  - [x] `--max-candidates-generated`
+  - [x] `--max-states-visited`
+  - [x] `--time-limit-ms`
+  - [x] report `elapsed_ms` + `stopped_early` in output header
+- [ ] Expose budgets in the desktop UI (Settings tab)
+- [x] Per-target cap for all-solutions
 - [ ] Improve deduplication:
   - [ ] canonical forms for commutative/associative ops
   - [ ] simplify rationals and obvious identities
@@ -263,9 +270,10 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 - [ ] Parallelize:
   - [ ] per-subset / per-partition parallel combine
   - [ ] UI progress aggregation
-- [ ] Instrumentation:
-  - [ ] “expressions tried” counter (Telraam has “Toon Aantal Expressies”)
-  - [ ] timings per phase
+- [x] Instrumentation (counters + timing):
+  - [x] candidates generated/kept + states visited
+  - [x] total elapsed time + stopped-early indicator
+  - [ ] timings per phase (seed/combine/prune breakdown)
 
 ---
 

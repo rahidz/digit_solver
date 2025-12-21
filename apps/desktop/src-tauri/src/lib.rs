@@ -76,6 +76,8 @@ struct StatsResponse {
     candidates_generated: u64,
     candidates_kept: u64,
     states_visited: u64,
+    elapsed_ms: u64,
+    stopped_early: bool,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -147,6 +149,9 @@ fn build_config(request: &SolveRequest) -> Result<digit_solver::SolveConfig, Str
         max_expr_cost: None,
         max_render_len: None,
         max_total_exprs_per_state: None,
+        max_candidates_generated: None,
+        max_states_visited: None,
+        time_limit_ms: None,
         max_abs_numer: 1_000_000_000,
         max_abs_denom: 1_000_000_000,
     })
@@ -176,6 +181,8 @@ fn solve_best_response(config: &digit_solver::SolveConfig) -> SolveResponse {
             candidates_generated: result.stats.candidates_generated,
             candidates_kept: result.stats.candidates_kept,
             states_visited: result.stats.states_visited,
+            elapsed_ms: result.stats.elapsed_ms,
+            stopped_early: result.stats.stopped_early,
         },
     }
 }
@@ -351,6 +358,8 @@ fn solve_all(request: SolveRequest) -> Result<SolveAllResponse, String> {
             candidates_generated: result.stats.candidates_generated,
             candidates_kept: result.stats.candidates_kept,
             states_visited: result.stats.states_visited,
+            elapsed_ms: result.stats.elapsed_ms,
+            stopped_early: result.stats.stopped_early,
         },
     })
 }

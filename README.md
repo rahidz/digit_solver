@@ -37,6 +37,16 @@ Best-only results:
 cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200
 ```
 
+Search budgets (optional; may produce incomplete results):
+
+```bash
+# Stop after a wall-clock budget (milliseconds)
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --time-limit-ms 250
+
+# Stop after exploring a bounded search space
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --max-candidates-generated 500000 --max-states-visited 1000
+```
+
 Allow “drop one digit” (expert mode):
 
 ```bash
