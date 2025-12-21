@@ -19,6 +19,7 @@ type SolveRequest = {
   max: number;
   concat: boolean;
   order: boolean;
+  pow_zero_zero_is_one: boolean;
   sqrt_start_depth: number;
   sqrt_after_depth: number;
   fact_start_depth: number;
@@ -98,6 +99,7 @@ const DEFAULT_OPS: OpRequest = {
   pow: false,
   root: false,
 };
+const DEFAULT_POW_ZERO_ZERO_IS_ONE = false;
 const DEFAULT_OUTPUT = "1-7-8-9#1.txt";
 const DEFAULT_SQRT_START_DEPTH = 0;
 const DEFAULT_SQRT_AFTER_DEPTH = 0;
@@ -280,6 +282,9 @@ function App() {
   const [concat, setConcat] = useState<boolean>(true);
   const [order, setOrder] = useState<boolean>(false);
   const [ops, setOps] = useState<OpRequest>(DEFAULT_OPS);
+  const [powZeroZeroIsOne, setPowZeroZeroIsOne] = useState<boolean>(
+    DEFAULT_POW_ZERO_ZERO_IS_ONE,
+  );
   const [sqrtStartDepth, setSqrtStartDepth] = useState<number>(DEFAULT_SQRT_START_DEPTH);
   const [sqrtAfterDepth, setSqrtAfterDepth] = useState<number>(DEFAULT_SQRT_AFTER_DEPTH);
   const [factStartDepth, setFactStartDepth] = useState<number>(DEFAULT_FACT_START_DEPTH);
@@ -364,6 +369,7 @@ function App() {
       repeatStartMaxLen: number;
       repeatBlockMaxLen: number;
       ops: OpRequest;
+      powZeroZeroIsOne: boolean;
       keepPerValue: number;
       maxCandidatesGenerated: number;
       maxStatesVisited: number;
@@ -415,6 +421,9 @@ function App() {
           pow: !!saved.ops.pow,
           root: !!saved.ops.root,
         });
+      }
+      if (typeof saved.powZeroZeroIsOne === "boolean") {
+        setPowZeroZeroIsOne(saved.powZeroZeroIsOne);
       }
       if (typeof saved.keepPerValue === "number") setKeepPerValue(saved.keepPerValue);
       if (typeof saved.maxCandidatesGenerated === "number") {
@@ -537,6 +546,7 @@ function App() {
         repeatStartMaxLen,
         repeatBlockMaxLen,
         ops,
+        powZeroZeroIsOne,
         keepPerValue,
         maxCandidatesGenerated,
         maxStatesVisited,
@@ -583,6 +593,7 @@ function App() {
     repeatStartMaxLen,
     repeatBlockMaxLen,
     ops,
+    powZeroZeroIsOne,
     keepPerValue,
     maxCandidatesGenerated,
     maxStatesVisited,
@@ -616,6 +627,7 @@ function App() {
     setConcat(true);
     setOrder(false);
     setOps(DEFAULT_OPS);
+    setPowZeroZeroIsOne(DEFAULT_POW_ZERO_ZERO_IS_ONE);
     setSqrtStartDepth(DEFAULT_SQRT_START_DEPTH);
     setSqrtAfterDepth(DEFAULT_SQRT_AFTER_DEPTH);
     setFactStartDepth(DEFAULT_FACT_START_DEPTH);
@@ -652,6 +664,61 @@ function App() {
     lastBestResponseRef.current = null;
   }
 
+  function applyYearGame2026Preset() {
+    setMode("best");
+    setDigits(["2", "0", "2", "6"]);
+    setMinTarget(1);
+    setMaxTarget(100);
+    setResultFilter(DEFAULT_RESULT_FILTER);
+    setContinuationListEnabled(DEFAULT_CONTINUATION_LIST_ENABLED);
+    setContinuationListSize(DEFAULT_CONTINUATION_LIST_SIZE);
+    setConcat(true);
+    setOrder(false);
+    setOps({
+      add: true,
+      sub: true,
+      mul: true,
+      div: true,
+      pow: true,
+      root: false,
+    });
+    setPowZeroZeroIsOne(true);
+    setSqrtStartDepth(1);
+    setSqrtAfterDepth(1);
+    setFactStartDepth(1);
+    setFactAfterDepth(1);
+    setDoubleFactStart(true);
+    setDoubleFactAfter(true);
+    setSqrStart(false);
+    setSqrAfter(false);
+    setCubeStart(false);
+    setCubeAfter(false);
+    setCbrtStart(false);
+    setCbrtAfter(false);
+    setInvStart(false);
+    setInvAfter(false);
+    setPctStart(false);
+    setPctAfter(false);
+    setSubfactStart(false);
+    setSubfactAfter(false);
+    setGammaStart(false);
+    setGammaAfter(false);
+    setDecStart(true);
+    setRepeatStartMaxLen(0);
+    setRepeatBlockMaxLen(0);
+    setKeepPerValue(6);
+    setMaxCandidatesGenerated(0);
+    setMaxStatesVisited(0);
+    setTimeLimitMs(0);
+    setOutputPath("2-0-2-6#1.txt");
+    setOutputPathDirty(false);
+    setShowExprCounts(false);
+    setSelectedN(null);
+    setBestCostLimit(null);
+    setLastFound(null);
+    lastBestResponseRef.current = null;
+  }
+
   function renderTextReportBest(resp: SolveResponse): string {
     const opsText = `${ops.add ? "+" : ""}${ops.sub ? "-" : ""}${ops.mul ? "*" : ""}${ops.div ? "/" : ""}${ops.pow ? "^" : ""}${ops.root ? "root" : ""}`;
     const lines: string[] = [];
@@ -660,6 +727,7 @@ function App() {
     lines.push("");
     lines.push(`Digits: ${digitsString.split(",").join("-")}`);
     lines.push(`Ops: ${opsText || "(none)"}`);
+    lines.push(`Pow 0^0=1: ${powZeroZeroIsOne ? "yes" : "no"}`);
     lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
     lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
     lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
@@ -705,6 +773,7 @@ function App() {
     lines.push("");
     lines.push(`Digits: ${digitsString.split(",").join("-")}`);
     lines.push(`Ops: ${opsText || "(none)"}`);
+    lines.push(`Pow 0^0=1: ${powZeroZeroIsOne ? "yes" : "no"}`);
     lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
     lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
     lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
@@ -882,6 +951,7 @@ function App() {
       max: Math.trunc(maxTarget),
       concat,
       order,
+      pow_zero_zero_is_one: powZeroZeroIsOne,
       sqrt_start_depth: sqrtStartDepthClamped,
       sqrt_after_depth: sqrtAfterDepthClamped,
       fact_start_depth: factStartDepthClamped,
@@ -981,7 +1051,7 @@ function App() {
 
     setLog((prev) => [
       ...prev,
-      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} cbrt_start=${request.cbrt_start} cbrt_after=${request.cbrt_after} inv_start=${request.inv_start} inv_after=${request.inv_after} pct_start=${request.pct_start} pct_after=${request.pct_after} subfact_start=${request.subfact_start} subfact_after=${request.subfact_after} gamma_start=${request.gamma_start} gamma_after=${request.gamma_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} pow_0^0=${request.pow_zero_zero_is_one} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} cbrt_start=${request.cbrt_start} cbrt_after=${request.cbrt_after} inv_start=${request.inv_start} inv_after=${request.inv_after} pct_start=${request.pct_start} pct_after=${request.pct_after} subfact_start=${request.subfact_start} subfact_after=${request.subfact_after} gamma_start=${request.gamma_start} gamma_after=${request.gamma_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
     ]);
 
     if (mode === "best") {
@@ -1488,6 +1558,15 @@ function App() {
             />
             Exponentiation (^)
           </label>
+          <label className={`check ${!ops.pow ? "disabled" : ""}`}>
+            <input
+              type="checkbox"
+              checked={powZeroZeroIsOne}
+              onChange={(e) => setPowZeroZeroIsOne(e.target.checked)}
+              disabled={isRunning || !ops.pow}
+            />
+            Treat 0^0 as 1 (00=1)
+          </label>
           <label className="check">
             <input
               type="checkbox"
@@ -1589,6 +1668,9 @@ function App() {
         <div className="buttons">
           <button onClick={resetDefaults} disabled={isRunning}>
             Reset to defaults
+          </button>
+          <button onClick={applyYearGame2026Preset} disabled={isRunning}>
+            Apply Year Game 2026 preset
           </button>
         </div>
       </section>

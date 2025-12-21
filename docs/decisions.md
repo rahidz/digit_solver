@@ -66,7 +66,8 @@ For `^` and `root` we intentionally restrict domains to keep the search sane and
 - Exponentiation `a ^ b`
   - `b` must evaluate to an **integer** (exact rational with denominator 1)
   - `|b| <= 12` (hard limit for now)
-  - `0^0` is treated as **invalid**
+  - `0^0` is treated as **invalid** by default, but can be configured as `0^0 = 1`
+    for puzzle variants that explicitly allow it (see `SolveConfig::pow_zero_zero_is_one`)
   - evaluation is exact (rational-to-integer exponent)
 - Nth root `root(n, x)`
   - `n` must evaluate to an **integer** in the range `2..=12`

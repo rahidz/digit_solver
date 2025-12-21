@@ -47,7 +47,9 @@ Operator weights (used for “simplest”) live in `docs/decisions.md`.
 - Domain (restricted):
   - exponent must be **integer-only**
   - `|exponent| <= 12` (hard limit)
-  - `0^0` is invalid
+  - `0^0` is invalid by default, but can be treated as `1` via:
+    - CLI `--pow-zero-zero-is-one true`
+    - desktop Settings “Treat 0^0 as 1 (00=1)”
 - Result: exact rational when applicable
 - Rendering: `a^b`
 
@@ -191,4 +193,3 @@ These are not “operators” in the usual sense; they generate additional seed 
 - Enabled by: `--repeat-block-max-len {0..4}`
 - Meaning: `.(d1..dk)r = 0.\overline{d1..dk} = (d1..dk) / (10^k - 1)`
 - Example: `.(18)r = 18/99`
-

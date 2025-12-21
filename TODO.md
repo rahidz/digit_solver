@@ -120,6 +120,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
 - [x] Binary ops group:
   - [x] add/sub/mul/div toggles (MVP)
   - [x] exp/root toggles
+  - [x] optional “Treat 0^0 as 1” toggle (for puzzle variants)
 - [x] Concatenation group:
   - [x] enable/disable
   - [x] “first/last” enumeration order (placeholder; not implemented)
@@ -129,6 +130,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
   - [x] unary-after-binary group (sqrt + factorial + double factorial)
   - [x] “Show expression count” instrumentation checkbox (like **Toon Aantal Expressies**)
 - [x] “Reset to defaults” button (like **Herstel Standaardinstellingen**)
+- [x] Add a “Year Game 2026” preset button (rules-based config)
 - [x] Persist settings:
   - [x] store last used digits / settings in localStorage (desktop app)
 
@@ -173,6 +175,7 @@ The original Telraam supports:
   - [x] define allowed domains (integer exponent; bounded magnitude; see `docs/decisions.md`)
   - [x] decide how to print (`a^b`)
   - [x] add overflow / magnitude caps (checked arithmetic + pruning)
+  - [x] make `0^0` behavior configurable (default invalid; optional `0^0 = 1`)
 - [x] Nth root `root(n, x)`:
   - [x] define semantics (`root(n,x) = x^(1/n)`)
   - [x] support exact results when they’re rational/integer; otherwise disallow (see `docs/decisions.md`)

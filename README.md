@@ -66,6 +66,12 @@ Enable `^` and `root`:
 cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --pow true --root true
 ```
 
+Optional (puzzle variant): treat `0^0` as `1`:
+
+```bash
+cargo run -p telraam-cli -- --digits 2,0,2,6 --min 1 --max 100 --pow true --pow-zero-zero-is-one true
+```
+
 Enable `sqrt(x)` (exact-only):
 
 ```bash
@@ -146,6 +152,14 @@ cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --repeat-start-ma
 cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --repeat-block-max-len 3
 ```
 
+Rules of the Year Game (2026) — suggested flags:
+
+```bash
+# Digits: 2,0,2,6. Targets: 1..100. Allowed ops: + - * / sqrt ^ ! !!, concatenation, decimals.
+# Disallowed: root(n,x), sqr/cube/cbrt/inv/%/subfact/gamma, repeating decimals, factorial-of-factorial.
+cargo run -p telraam-cli -- --digits 2,0,2,6 --min 1 --max 100 --pow true --pow-zero-zero-is-one true --sqrt-start-depth 1 --sqrt-after-depth 1 --fact-start-depth 1 --fact-after-depth 1 --double-fact-start true --double-fact-after true --dec-start true
+```
+
 All-solutions (bounded per target):
 
 ```bash
@@ -159,6 +173,9 @@ cd apps/desktop
 npm install
 npm run tauri dev
 ```
+
+In the desktop app, the Settings tab includes an “Apply Year Game 2026 preset” button that
+configures the solver for the 2026 rules (digits `2,0,2,6`, range `1..100`, allowed ops, etc.).
 
 On Linux you may need system dependencies (webkit2gtk, librsvg). See `apps/desktop/README.md`.
 

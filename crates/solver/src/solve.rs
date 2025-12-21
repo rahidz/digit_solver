@@ -115,6 +115,12 @@ pub struct SolveConfig {
     pub min_target: i64,
     pub max_target: i64,
     pub ops: OpSet,
+
+    /// If true, treat `0^0` as `1` when exponentiation is enabled.
+    ///
+    /// Some puzzle variants (e.g. certain "year game" rules) explicitly allow this.
+    /// By default we keep `0^0` invalid.
+    pub pow_zero_zero_is_one: bool,
     pub concat: bool,
     pub order: bool,
 
@@ -255,6 +261,7 @@ impl SolveConfig {
             min_target: 0,
             max_target: 200,
             ops: OpSet::all_basic(),
+            pow_zero_zero_is_one: false,
             concat: true,
             order: false,
             sqrt_start_depth: 0,
@@ -850,7 +857,24 @@ fn maybe_emit(
     if ctx.check_stop(config, stats) {
         return;
     }
-    let Some(value) = op.apply(left.value(), right.value()) else {
+    let Some(value) = (match op {
+        BinOp::Pow => {
+            const MAX_ABS_POW_EXP: i64 = 12;
+            let Some(exp) = right.value().to_i64_if_integer() else {
+                return;
+            };
+            if exp.abs() > MAX_ABS_POW_EXP {
+                return;
+            }
+            let base = left.value();
+            if exp == 0 && base.numer() == 0 {
+                config.pow_zero_zero_is_one.then_some(Rational::from_i64(1))
+            } else {
+                base.checked_pow_int(exp)
+            }
+        }
+        _ => op.apply(left.value(), right.value()),
+    }) else {
         return;
     };
     if value.abs_numer() > config.max_abs_numer || value.abs_denom() > config.max_abs_denom {

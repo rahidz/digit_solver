@@ -77,6 +77,12 @@ struct Cli {
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     pow: bool,
 
+    /// Treat `0^0` as `1` when exponentiation is enabled.
+    ///
+    /// Some puzzle variants explicitly allow this; by default this solver keeps `0^0` invalid.
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    pow_zero_zero_is_one: bool,
+
     /// Enable nth root as root(n,x)
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     root: bool,
@@ -269,6 +275,7 @@ fn main() {
         min_target: cli.min,
         max_target: cli.max,
         ops,
+        pow_zero_zero_is_one: cli.pow_zero_zero_is_one,
         concat: cli.concat,
         order: cli.order,
         sqrt_start_depth: cli.sqrt_start_depth,
@@ -428,6 +435,8 @@ struct CacheKey {
     max_target: i64,
     concat: bool,
     order: bool,
+    #[serde(default)]
+    pow_zero_zero_is_one: bool,
     ops: CacheOps,
     unary: CacheUnary,
     keep_per_value: usize,
@@ -489,6 +498,7 @@ impl CacheKey {
             max_target: config.max_target,
             concat: config.concat,
             order: config.order,
+            pow_zero_zero_is_one: config.pow_zero_zero_is_one,
             ops: CacheOps {
                 add: config.ops.add,
                 sub: config.ops.sub,
@@ -744,6 +754,14 @@ fn render_text_report_best(
         if config.ops.root { "root" } else { "" },
     ));
     out.push_str(&format!(
+        "Pow 0^0=1: {}\n",
+        if config.pow_zero_zero_is_one {
+            "yes"
+        } else {
+            "no"
+        }
+    ));
+    out.push_str(&format!(
         "Concatenation: {}\n",
         if config.concat { "yes" } else { "no" }
     ));
@@ -901,6 +919,14 @@ fn render_text_report_all(
         if config.ops.div { "/" } else { "" },
         if config.ops.pow { "^" } else { "" },
         if config.ops.root { "root" } else { "" },
+    ));
+    out.push_str(&format!(
+        "Pow 0^0=1: {}\n",
+        if config.pow_zero_zero_is_one {
+            "yes"
+        } else {
+            "no"
+        }
     ));
     out.push_str(&format!(
         "Concatenation: {}\n",
