@@ -93,6 +93,7 @@ const DEFAULT_CUBE_AFTER = false;
 const DEFAULT_DEC_START = false;
 const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
+const DEFAULT_SHOW_EXPR_COUNTS = false;
 
 function digitsHyphenFromCsv(csv: string): string {
   return csv
@@ -145,6 +146,28 @@ function safeParseJson<T>(raw: string | null): T | null {
   }
 }
 
+function findNewlyFoundBest(
+  prev: SolveResponse | null,
+  next: SolveResponse,
+): { n: number; expr: string } | null {
+  if (!prev || prev.results.length !== next.results.length) {
+    for (const r of next.results) {
+      if (r.expr) return { n: r.n, expr: r.expr };
+    }
+    return null;
+  }
+
+  let last: { n: number; expr: string } | null = null;
+  for (let i = 0; i < next.results.length; i++) {
+    const before = prev.results[i];
+    const after = next.results[i];
+    if (!before.expr && after.expr) {
+      last = { n: after.n, expr: after.expr };
+    }
+  }
+  return last;
+}
+
 function App() {
   const [tab, setTab] = useState<Tab>("solve");
   const [mode, setMode] = useState<Mode>("best");
@@ -171,6 +194,7 @@ function App() {
   const [keepPerValue, setKeepPerValue] = useState<number>(6);
   const [outputPath, setOutputPath] = useState<string>(DEFAULT_OUTPUT);
   const [outputPathDirty, setOutputPathDirty] = useState<boolean>(false);
+  const [showExprCounts, setShowExprCounts] = useState<boolean>(DEFAULT_SHOW_EXPR_COUNTS);
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -180,7 +204,10 @@ function App() {
   const [responseAll, setResponseAll] = useState<SolveAllResponse | null>(null);
   const [selectedN, setSelectedN] = useState<number | null>(null);
   const bestRunIdRef = useRef<number>(0);
+  const lastBestResponseRef = useRef<SolveResponse | null>(null);
   const [cancelRequested, setCancelRequested] = useState<boolean>(false);
+  const [bestCostLimit, setBestCostLimit] = useState<number | null>(null);
+  const [lastFound, setLastFound] = useState<{ n: number; expr: string } | null>(null);
 
   const digitsString = useMemo(() => {
     const cleaned = digits.map((d) => d.trim()).filter((d) => d.length > 0);
@@ -212,6 +239,7 @@ function App() {
       keepPerValue: number;
       outputPath: string;
       outputPathDirty: boolean;
+      showExprCounts: boolean;
     }>(localStorage.getItem("telraam.settings.v1"));
 
     if (saved) {
@@ -251,6 +279,7 @@ function App() {
       } else if (typeof saved.outputPath === "string") {
         setOutputPathDirty(true);
       }
+      if (typeof saved.showExprCounts === "boolean") setShowExprCounts(saved.showExprCounts);
     }
   }, []);
 
@@ -263,7 +292,14 @@ function App() {
         "solve_best_progress",
         (event) => {
           if (event.payload.run_id !== bestRunIdRef.current) return;
-          setResponseBest(event.payload.response);
+          const prev = lastBestResponseRef.current;
+          const next = event.payload.response;
+          lastBestResponseRef.current = next;
+          setBestCostLimit(event.payload.cost_limit);
+          setResponseBest(next);
+
+          const newlyFound = findNewlyFoundBest(prev, next);
+          if (newlyFound) setLastFound(newlyFound);
 
           setLog((prev) => [
             ...prev,
@@ -274,7 +310,14 @@ function App() {
 
       unlistenDone = await listen<SolveBestProgressPayload>("solve_best_done", (event) => {
         if (event.payload.run_id !== bestRunIdRef.current) return;
-        setResponseBest(event.payload.response);
+        const prev = lastBestResponseRef.current;
+        const next = event.payload.response;
+        lastBestResponseRef.current = next;
+        setBestCostLimit(event.payload.cost_limit);
+        setResponseBest(next);
+
+        const newlyFound = findNewlyFoundBest(prev, next);
+        if (newlyFound) setLastFound(newlyFound);
         setIsRunning(false);
         setCancelRequested(false);
 
@@ -320,6 +363,7 @@ function App() {
         keepPerValue,
         outputPath,
         outputPathDirty,
+        showExprCounts,
       }),
     );
   }, [
@@ -346,6 +390,7 @@ function App() {
     keepPerValue,
     outputPath,
     outputPathDirty,
+    showExprCounts,
   ]);
 
   function updateDigit(index: number, value: string) {
@@ -385,7 +430,11 @@ function App() {
     setKeepPerValue(6);
     setOutputPath(DEFAULT_OUTPUT);
     setOutputPathDirty(false);
+    setShowExprCounts(DEFAULT_SHOW_EXPR_COUNTS);
     setSelectedN(null);
+    setBestCostLimit(null);
+    setLastFound(null);
+    lastBestResponseRef.current = null;
   }
 
   function renderTextReportBest(resp: SolveResponse): string {
@@ -541,6 +590,9 @@ function App() {
   async function runSolve() {
     setError(null);
     setSelectedN(null);
+    setBestCostLimit(null);
+    setLastFound(null);
+    lastBestResponseRef.current = null;
 
     const digitCount = digitsString.split(",").filter(Boolean).length;
     if (digitCount !== 3 && digitCount !== 4) {
@@ -604,12 +656,14 @@ function App() {
       const maxN = Math.trunc(maxTarget);
       const results: SolveLine[] = [];
       for (let n = minN; n <= maxN; n++) results.push({ n, expr: null });
-      setResponseBest({
+      const blank: SolveResponse = {
         results,
         found: 0,
         smallest_missing: minN,
         stats: { candidates_generated: 0, candidates_kept: 0, states_visited: 0 },
-      });
+      };
+      setResponseBest(blank);
+      lastBestResponseRef.current = blank;
       setResponseAll(null);
     } else {
       const minN = Math.trunc(minTarget);
@@ -623,6 +677,7 @@ function App() {
         stats: { candidates_generated: 0, candidates_kept: 0, states_visited: 0 },
       });
       setResponseBest(null);
+      lastBestResponseRef.current = null;
     }
 
     setLog((prev) => [
@@ -651,6 +706,7 @@ function App() {
       const resp = await invoke<SolveAllResponse>("solve_all", { request });
       const ms = Math.round(performance.now() - started);
       setResponseAll(resp);
+      setBestCostLimit(null);
       setLog((prev) => [...prev, `Solve finished in ${ms} ms. Found=${resp.found}.`]);
     } catch (e) {
       const msg = typeof e === "string" ? e : JSON.stringify(e);
@@ -667,6 +723,12 @@ function App() {
   const activeStats = mode === "best" ? responseBest?.stats : responseAll?.stats;
   const hasActiveResponse = mode === "best" ? !!responseBest : !!responseAll;
   const previewPath = useMemo(() => previewPathFromOutputPath(outputPath), [outputPath]);
+  const currentTarget =
+    activeSmallestMissing === null
+      ? "(done)"
+      : activeSmallestMissing !== undefined
+        ? activeSmallestMissing
+        : "—";
 
   const solveView = (
     <div className="grid">
@@ -756,6 +818,9 @@ function App() {
               setSelectedN(null);
               setError(null);
               setLog([]);
+              setBestCostLimit(null);
+              setLastFound(null);
+              lastBestResponseRef.current = null;
             }}
             disabled={isRunning}
           >
@@ -804,13 +869,35 @@ function App() {
             <div className="v">{activeSmallestMissing ?? "—"}</div>
           </div>
           <div className="stat">
-            <div className="k">States</div>
-            <div className="v">{activeStats ? activeStats.states_visited : "—"}</div>
+            <div className="k">Current target</div>
+            <div className="v">{currentTarget}</div>
           </div>
           <div className="stat">
-            <div className="k">Generated</div>
-            <div className="v">{activeStats ? activeStats.candidates_generated : "—"}</div>
+            <div className="k">Last found</div>
+            <div className="v">
+              {lastFound ? `${lastFound.n} = ${lastFound.expr}` : "—"}
+            </div>
           </div>
+          {showExprCounts ? (
+            <>
+              <div className="stat">
+                <div className="k">States</div>
+                <div className="v">{activeStats ? activeStats.states_visited : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Generated</div>
+                <div className="v">{activeStats ? activeStats.candidates_generated : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Kept</div>
+                <div className="v">{activeStats ? activeStats.candidates_kept : "—"}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Cost limit</div>
+                <div className="v">{mode === "best" ? bestCostLimit ?? "—" : "—"}</div>
+              </div>
+            </>
+          ) : null}
         </div>
 
         <div className="log" role="log" aria-label="Run log">
@@ -996,6 +1083,15 @@ function App() {
               disabled={isRunning}
             />
             Order (Volgorde)
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={showExprCounts}
+              onChange={(e) => setShowExprCounts(e.target.checked)}
+              disabled={isRunning}
+            />
+            Show expression counts
           </label>
         </div>
 

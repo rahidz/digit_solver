@@ -113,7 +113,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
   - [x] running log panel
   - [x] “Smallest missing” integer (like **Kleinste Niet Gev.**)
   - [x] “Count found” (like **Aantal Gevonden**)
-  - [ ] current target being solved + last-found expression (TODO: once long-running search exists)
+  - [x] current target being solved + last-found expression
 
 ### 2.2 Settings tab (like `telraam_settings.png`)
 
@@ -127,7 +127,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
 - [ ] Advanced ops sections present:
   - [x] unary-on-start-digits group (sqrt + factorial + double factorial)
   - [x] unary-after-binary group (sqrt + factorial + double factorial)
-  - [ ] “Show expression count” instrumentation checkbox (like **Toon Aantal Expressies**)
+  - [x] “Show expression count” instrumentation checkbox (like **Toon Aantal Expressies**)
 - [x] “Reset to defaults” button (like **Herstel Standaardinstellingen**)
 - [x] Persist settings:
   - [x] store last used digits / settings in localStorage (desktop app)
