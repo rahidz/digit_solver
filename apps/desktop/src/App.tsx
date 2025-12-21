@@ -125,6 +125,7 @@ const DEFAULT_SHOW_EXPR_COUNTS = false;
 const DEFAULT_MAX_CANDIDATES_GENERATED = 0;
 const DEFAULT_MAX_STATES_VISITED = 0;
 const DEFAULT_TIME_LIMIT_MS = 0;
+const SOLVE_CACHE_VERSION = 1;
 
 function digitsHyphenFromCsv(csv: string): string {
   return csv
@@ -180,6 +181,60 @@ function safeParseJson<T>(raw: string | null): T | null {
 function safeInt(value: number, fallback: number): number {
   if (!Number.isFinite(value)) return fallback;
   return Math.trunc(value);
+}
+
+function hashString32(input: string): string {
+  let h = 5381;
+  for (let i = 0; i < input.length; i++) {
+    h = ((h << 5) + h) ^ input.charCodeAt(i);
+  }
+  return (h >>> 0).toString(16);
+}
+
+function solveCacheKey(mode: Mode, request: SolveRequest): string {
+  const json = JSON.stringify({ mode, request });
+  const hash = hashString32(json);
+  return `telraam.solveCache.v${SOLVE_CACHE_VERSION}.${hash}`;
+}
+
+type CachedSolveBest = {
+  request: SolveRequest;
+  response: SolveResponse;
+  savedAtMs: number;
+};
+
+function isBudgeted(request: SolveRequest): boolean {
+  return (
+    request.max_candidates_generated > 0 ||
+    request.max_states_visited > 0 ||
+    request.time_limit_ms > 0
+  );
+}
+
+function loadCachedBest(request: SolveRequest): SolveResponse | null {
+  if (isBudgeted(request)) return null;
+  const key = solveCacheKey("best", request);
+  const cached = safeParseJson<CachedSolveBest>(localStorage.getItem(key));
+  if (!cached) return null;
+  if (JSON.stringify(cached.request) !== JSON.stringify(request)) return null;
+  if (!cached.response || !cached.response.results) return null;
+  return cached.response;
+}
+
+function saveCachedBest(request: SolveRequest, response: SolveResponse) {
+  if (isBudgeted(request)) return;
+  if (response.stats.stopped_early) return;
+  const key = solveCacheKey("best", request);
+  const payload: CachedSolveBest = {
+    request,
+    response,
+    savedAtMs: Date.now(),
+  };
+  try {
+    localStorage.setItem(key, JSON.stringify(payload));
+  } catch {
+    // Ignore quota / serialization issues.
+  }
 }
 
 function findNewlyFoundBest(
@@ -256,6 +311,7 @@ function App() {
   const [selectedN, setSelectedN] = useState<number | null>(null);
   const bestRunIdRef = useRef<number>(0);
   const lastBestResponseRef = useRef<SolveResponse | null>(null);
+  const bestRunRequestRef = useRef<SolveRequest | null>(null);
   const [cancelRequested, setCancelRequested] = useState<boolean>(false);
   const [bestCostLimit, setBestCostLimit] = useState<number | null>(null);
   const [lastFound, setLastFound] = useState<{ n: number; expr: string } | null>(null);
@@ -406,6 +462,11 @@ function App() {
             ? `Solve cancelled. Found=${event.payload.response.found}.`
             : `Solve finished. Found=${event.payload.response.found}.`,
         ]);
+
+        if (!event.payload.cancelled) {
+          const req = bestRunRequestRef.current;
+          if (req) saveCachedBest(req, next);
+        }
       });
     })();
 
@@ -815,6 +876,23 @@ function App() {
       time_limit_ms: timeLimitMsClamped,
     };
 
+    if (mode === "best") {
+      const cached = loadCachedBest(request);
+      if (cached) {
+        setResponseBest(cached);
+        setResponseAll(null);
+        setIsRunning(false);
+        setCancelRequested(false);
+        setLog((prev) => [...prev, `Cache hit: best-mode results loaded.`]);
+        let last: { n: number; expr: string } | null = null;
+        for (const r of cached.results) {
+          if (r.expr) last = { n: r.n, expr: r.expr };
+        }
+        if (last) setLastFound(last);
+        return;
+      }
+    }
+
     setIsRunning(true);
     const started = performance.now();
 
@@ -873,6 +951,7 @@ function App() {
     if (mode === "best") {
       const run_id = bestRunIdRef.current + 1;
       bestRunIdRef.current = run_id;
+      bestRunRequestRef.current = request;
       setCancelRequested(false);
 
       try {
