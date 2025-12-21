@@ -10,10 +10,10 @@ The project has a working solver, CLI, and a basic desktop UI:
 
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
-- Unary ops: `sqrt(x)`, `sqr(x)`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
+- Unary ops: `sqrt(x)`, `sqr(x)`, `cube(x)`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
 - Desktop UI: Solve + Settings tabs, settings persistence, save-to-file
 
-See `TODO.md` for what’s next (more unary ops like cube/reciprocal, cancellation/preview, performance work, releases).
+See `TODO.md` for what’s next (more unary ops like cube root/reciprocal/percent, cancellation/preview, performance work, releases).
 
 ## Legacy reference
 
@@ -75,6 +75,16 @@ cargo run -p telraam-cli -- --digits 1,2,3,4 --min 0 --max 200 --sqr-start true
 
 # Apply sqr(x) after binary ops
 cargo run -p telraam-cli -- --digits 1,2,3,4 --min 0 --max 200 --sqr-after true
+```
+
+Enable cube:
+
+```bash
+# Apply cube(x) to digit literals / concatenations
+cargo run -p telraam-cli -- --digits 1,2,3,4 --min 0 --max 200 --cube-start true
+
+# Apply cube(x) after binary ops
+cargo run -p telraam-cli -- --digits 1,2,3,4 --min 0 --max 200 --cube-after true
 ```
 
 Enable decimals / repeating decimals:

@@ -101,6 +101,14 @@ struct Cli {
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     sqr_after: bool,
 
+    /// Enable cube `cube(x)` on digit literals / concatenations
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    cube_start: bool,
+
+    /// Enable cube `cube(x)` after binary ops
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    cube_after: bool,
+
     /// Enable decimal start numbers like `.8` or `.19`
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     dec_start: bool,
@@ -177,6 +185,8 @@ fn main() {
         double_fact_after: cli.double_fact_after,
         sqr_start: cli.sqr_start,
         sqr_after: cli.sqr_after,
+        cube_start: cli.cube_start,
+        cube_after: cli.cube_after,
         dec_start: cli.dec_start,
         repeat_start_max_len: cli.repeat_start_max_len,
         repeat_block_max_len: cli.repeat_block_max_len,
@@ -249,6 +259,10 @@ fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveRes
     out.push_str(&format!(
         "Unary square: start={}, after={}\n",
         config.sqr_start, config.sqr_after
+    ));
+    out.push_str(&format!(
+        "Unary cube: start={}, after={}\n",
+        config.cube_start, config.cube_after
     ));
     out.push_str(&format!(
         "Decimal start: {}\n",
@@ -346,6 +360,10 @@ fn render_text_report_all(config: &SolveConfig, result: &digit_solver::SolveAllR
     out.push_str(&format!(
         "Unary square: start={}, after={}\n",
         config.sqr_start, config.sqr_after
+    ));
+    out.push_str(&format!(
+        "Unary cube: start={}, after={}\n",
+        config.cube_start, config.cube_after
     ));
     out.push_str(&format!(
         "Decimal start: {}\n",

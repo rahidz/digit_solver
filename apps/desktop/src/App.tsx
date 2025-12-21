@@ -25,6 +25,8 @@ type SolveRequest = {
   double_fact_after: boolean;
   sqr_start: boolean;
   sqr_after: boolean;
+  cube_start: boolean;
+  cube_after: boolean;
   dec_start: boolean;
   repeat_start_max_len: number;
   repeat_block_max_len: number;
@@ -76,6 +78,8 @@ const DEFAULT_DOUBLE_FACT_START = false;
 const DEFAULT_DOUBLE_FACT_AFTER = false;
 const DEFAULT_SQR_START = false;
 const DEFAULT_SQR_AFTER = false;
+const DEFAULT_CUBE_START = false;
+const DEFAULT_CUBE_AFTER = false;
 const DEFAULT_DEC_START = false;
 const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
@@ -107,6 +111,8 @@ function App() {
   const [doubleFactAfter, setDoubleFactAfter] = useState<boolean>(DEFAULT_DOUBLE_FACT_AFTER);
   const [sqrStart, setSqrStart] = useState<boolean>(DEFAULT_SQR_START);
   const [sqrAfter, setSqrAfter] = useState<boolean>(DEFAULT_SQR_AFTER);
+  const [cubeStart, setCubeStart] = useState<boolean>(DEFAULT_CUBE_START);
+  const [cubeAfter, setCubeAfter] = useState<boolean>(DEFAULT_CUBE_AFTER);
   const [decStart, setDecStart] = useState<boolean>(DEFAULT_DEC_START);
   const [repeatStartMaxLen, setRepeatStartMaxLen] = useState<number>(DEFAULT_REPEAT_START_MAX_LEN);
   const [repeatBlockMaxLen, setRepeatBlockMaxLen] = useState<number>(DEFAULT_REPEAT_BLOCK_MAX_LEN);
@@ -141,6 +147,8 @@ function App() {
       doubleFactAfter: boolean;
       sqrStart: boolean;
       sqrAfter: boolean;
+      cubeStart: boolean;
+      cubeAfter: boolean;
       decStart: boolean;
       repeatStartMaxLen: number;
       repeatBlockMaxLen: number;
@@ -164,6 +172,8 @@ function App() {
       if (typeof saved.doubleFactAfter === "boolean") setDoubleFactAfter(saved.doubleFactAfter);
       if (typeof saved.sqrStart === "boolean") setSqrStart(saved.sqrStart);
       if (typeof saved.sqrAfter === "boolean") setSqrAfter(saved.sqrAfter);
+      if (typeof saved.cubeStart === "boolean") setCubeStart(saved.cubeStart);
+      if (typeof saved.cubeAfter === "boolean") setCubeAfter(saved.cubeAfter);
       if (typeof saved.decStart === "boolean") setDecStart(saved.decStart);
       if (typeof saved.repeatStartMaxLen === "number") setRepeatStartMaxLen(saved.repeatStartMaxLen);
       if (typeof saved.repeatBlockMaxLen === "number") setRepeatBlockMaxLen(saved.repeatBlockMaxLen);
@@ -200,6 +210,8 @@ function App() {
         doubleFactAfter,
         sqrStart,
         sqrAfter,
+        cubeStart,
+        cubeAfter,
         decStart,
         repeatStartMaxLen,
         repeatBlockMaxLen,
@@ -223,6 +235,8 @@ function App() {
     doubleFactAfter,
     sqrStart,
     sqrAfter,
+    cubeStart,
+    cubeAfter,
     decStart,
     repeatStartMaxLen,
     repeatBlockMaxLen,
@@ -260,6 +274,8 @@ function App() {
     setDoubleFactAfter(DEFAULT_DOUBLE_FACT_AFTER);
     setSqrStart(DEFAULT_SQR_START);
     setSqrAfter(DEFAULT_SQR_AFTER);
+    setCubeStart(DEFAULT_CUBE_START);
+    setCubeAfter(DEFAULT_CUBE_AFTER);
     setDecStart(DEFAULT_DEC_START);
     setRepeatStartMaxLen(DEFAULT_REPEAT_START_MAX_LEN);
     setRepeatBlockMaxLen(DEFAULT_REPEAT_BLOCK_MAX_LEN);
@@ -282,6 +298,7 @@ function App() {
     lines.push(`Unary factorial: start_depth=${factStartDepth}, after_depth=${factAfterDepth}`);
     lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
     lines.push(`Unary square: start=${sqrStart}, after=${sqrAfter}`);
+    lines.push(`Unary cube: start=${cubeStart}, after=${cubeAfter}`);
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
@@ -310,6 +327,7 @@ function App() {
     lines.push(`Unary factorial: start_depth=${factStartDepth}, after_depth=${factAfterDepth}`);
     lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
     lines.push(`Unary square: start=${sqrStart}, after=${sqrAfter}`);
+    lines.push(`Unary cube: start=${cubeStart}, after=${cubeAfter}`);
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
@@ -411,6 +429,8 @@ function App() {
       double_fact_after: doubleFactAfter,
       sqr_start: sqrStart,
       sqr_after: sqrAfter,
+      cube_start: cubeStart,
+      cube_after: cubeAfter,
       dec_start: decStart,
       repeat_start_max_len: repeatStartMaxLenClamped,
       repeat_block_max_len: repeatBlockMaxLenClamped,
@@ -422,7 +442,7 @@ function App() {
     const started = performance.now();
     setLog((prev) => [
       ...prev,
-      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
     ]);
 
     try {
@@ -843,6 +863,15 @@ function App() {
           <label className="check">
             <input
               type="checkbox"
+              checked={cubeStart}
+              onChange={(e) => setCubeStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            cube (cube(x))
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
               checked={decStart}
               onChange={(e) => setDecStart(e.target.checked)}
               disabled={isRunning}
@@ -879,7 +908,9 @@ function App() {
           </select>
           <div className="hint">Example: .(189)r means 0.189189…</div>
         </div>
-        <div className="muted">More unary start ops (cube, reciprocal, etc.) are planned next.</div>
+        <div className="muted">
+          More unary start ops (reciprocal, percent, etc.) are planned next.
+        </div>
       </section>
 
       <section className="panel">
@@ -935,16 +966,25 @@ function App() {
             />
             square (sqr(x)) after binary
           </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={cubeAfter}
+              onChange={(e) => setCubeAfter(e.target.checked)}
+              disabled={isRunning}
+            />
+            cube (cube(x)) after binary
+          </label>
         </div>
-        <div className="muted">More unary-after-binary ops (cube, reciprocal, etc.) are planned.</div>
+        <div className="muted">More unary-after-binary ops (reciprocal, percent, etc.) are planned.</div>
       </section>
 
       <section className="panel wide">
         <h2>Notes</h2>
         <div className="muted">
-          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary sqrt/factorial/square
-          are supported (exact-only), with separate controls for “start digits” vs “after binary”. Decimal
-          and repeating-decimal start numbers are also supported (exact-only).
+          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary
+          sqrt/factorial/square/cube are supported (exact-only), with separate controls for “start digits”
+          vs “after binary”. Decimal and repeating-decimal start numbers are also supported (exact-only).
         </div>
       </section>
     </div>

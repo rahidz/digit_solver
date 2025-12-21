@@ -149,6 +149,12 @@ pub struct SolveConfig {
     /// Enable `sqr(x)` (square) applied after binary ops.
     pub sqr_after: bool,
 
+    /// Enable `cube(x)` applied to digit literals / concatenations.
+    pub cube_start: bool,
+
+    /// Enable `cube(x)` applied after binary ops.
+    pub cube_after: bool,
+
     /// Enable decimal literals formed from digit sequences, printed like `.8` or `.19`.
     ///
     /// Semantics: for digit string `d1d2..dk`, `.d1d2..dk = (d1d2..dk) / 10^k`.
@@ -206,6 +212,8 @@ impl SolveConfig {
             double_fact_after: false,
             sqr_start: false,
             sqr_after: false,
+            cube_start: false,
+            cube_after: false,
             dec_start: false,
             repeat_start_max_len: 0,
             repeat_block_max_len: 0,
@@ -641,6 +649,15 @@ fn emit_unary_start(
     );
     emit_unary_chain(
         config,
+        base.clone(),
+        UnaryOp::Cube,
+        if config.cube_start { 1 } else { 0 },
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
         base,
         UnaryOp::DoubleFact,
         if config.double_fact_start { 1 } else { 0 },
@@ -679,6 +696,15 @@ fn emit_unary_after_binary(
         base.clone(),
         UnaryOp::Sqr,
         if config.sqr_after { 1 } else { 0 },
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Cube,
+        if config.cube_after { 1 } else { 0 },
         ExprOrigin::AfterBinary,
         out,
         stats,

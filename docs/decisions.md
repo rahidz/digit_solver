@@ -100,6 +100,10 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
   - definition: `sqr(x) = x·x` (exact rational multiplication)
   - valid for negative `x` as well (e.g. `sqr(-7) = 49`)
   - enabled via booleans (depth 1 only): `sqr_start`, `sqr_after`
+- `cube(x)` (cube)
+  - domain: any rational
+  - definition: `cube(x) = x·x·x` (exact rational multiplication)
+  - enabled via booleans (depth 1 only): `cube_start`, `cube_after`
 - Decimal (start numbers only)
   - `.d1d2..dk` means `(d1d2..dk) / 10^k` (e.g. `.8 = 8/10`, `.19 = 19/100`)
   - this depends on the *digit string* (including leading zeros), not just the numeric value
@@ -113,9 +117,9 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
     - enabled via `repeat_block_max_len` (max pattern length; `0` disables)
 - Telraam-style split:
   - **Unary start numbers:** apply to digit literals / concatenations
-    - `sqrt_start_depth`, `fact_start_depth`, `double_fact_start`, `sqr_start`, `dec_start`, `repeat_start_max_len`, `repeat_block_max_len`
+    - `sqrt_start_depth`, `fact_start_depth`, `double_fact_start`, `sqr_start`, `cube_start`, `dec_start`, `repeat_start_max_len`, `repeat_block_max_len`
   - **Unary after binary:** apply to any binary-result expression
-    - `sqrt_after_depth`, `fact_after_depth`, `double_fact_after`, `sqr_after`
+    - `sqrt_after_depth`, `fact_after_depth`, `double_fact_after`, `sqr_after`, `cube_after`
 - Non-rational intermediate values:
   - **not supported yet** (we do not introduce algebraic numbers in v0.3; `sqrt(2)` is simply not generated)
 
@@ -147,6 +151,7 @@ Current default weights:
 - `root`: 5
 - `sqrt`: 3
 - `sqr`: 3
+- `cube`: 4
 - `!` (factorial): 6
 - `!!` (double factorial): 7
 - `dec` (leading decimal point): 2
