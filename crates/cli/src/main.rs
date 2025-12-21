@@ -1,6 +1,7 @@
 use clap::Parser;
 use digit_solver::{Digits, Expr, OpSet, SolveAllResult, SolveConfig, SolveResult, SolverStats};
 use directories::ProjectDirs;
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
@@ -616,10 +617,27 @@ fn solve_best_multi(base: &SolveConfig, digit_sets: &[Digits]) -> SolveResult {
         .collect();
     let mut stats = SolverStats::default();
 
-    for digits in digit_sets {
-        let mut config = base.clone();
-        config.digits = digits.clone();
-        let result = digit_solver::solve_best(&config);
+    let results: Vec<SolveResult> = if digit_sets.len() <= 1 {
+        digit_sets
+            .iter()
+            .map(|digits| {
+                let mut config = base.clone();
+                config.digits = digits.clone();
+                digit_solver::solve_best(&config)
+            })
+            .collect()
+    } else {
+        digit_sets
+            .par_iter()
+            .map(|digits| {
+                let mut config = base.clone();
+                config.digits = digits.clone();
+                digit_solver::solve_best(&config)
+            })
+            .collect()
+    };
+
+    for result in results {
         stats = sum_stats(stats, result.stats);
 
         for (n, candidate) in result.best {
@@ -656,10 +674,27 @@ fn solve_all_multi(
         .saturating_mul(digit_sets.len().max(1))
         .max(max_per_target);
 
-    for digits in digit_sets {
-        let mut config = base.clone();
-        config.digits = digits.clone();
-        let result = digit_solver::solve_all_limited(&config, per_run_limit);
+    let results: Vec<SolveAllResult> = if digit_sets.len() <= 1 {
+        digit_sets
+            .iter()
+            .map(|digits| {
+                let mut config = base.clone();
+                config.digits = digits.clone();
+                digit_solver::solve_all_limited(&config, per_run_limit)
+            })
+            .collect()
+    } else {
+        digit_sets
+            .par_iter()
+            .map(|digits| {
+                let mut config = base.clone();
+                config.digits = digits.clone();
+                digit_solver::solve_all_limited(&config, per_run_limit)
+            })
+            .collect()
+    };
+
+    for result in results {
         stats = sum_stats(stats, result.stats);
 
         for (n, mut exprs) in result.solutions {

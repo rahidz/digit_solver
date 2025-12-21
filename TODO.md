@@ -270,6 +270,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [x] persistent cache keyed by digits + settings (desktop localStorage; best mode)
   - [x] disk cache keyed by digits + settings (optional; CLI)
 - [ ] Parallelize:
+  - [x] parallelize multi-digit-set runs (CLI drop-one)
   - [ ] per-subset / per-partition parallel combine
   - [ ] UI progress aggregation
 - [x] Instrumentation (counters + timing):
