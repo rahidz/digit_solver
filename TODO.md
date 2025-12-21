@@ -106,8 +106,8 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
 - [ ] Buttons:
   - [x] `Start`
   - [ ] `Cancel` (stop computation gracefully; keep partial results)
-  - [ ] `Preview` (write a partial output file, like Telraam)
-  - [ ] `Close` (native window close is available)
+  - [x] `Preview` (write a partial output file, like Telraam)
+  - [x] `Close`
   - [x] `Clear`
 - [ ] Status widgets (match intent of Telraam):
   - [x] running log panel

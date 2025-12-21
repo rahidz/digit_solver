@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./App.css";
 
 type OpRequest = {
@@ -459,6 +460,16 @@ function App() {
     await writeToFile(previewPath, contents, "Preview");
   }
 
+  async function closeApp() {
+    try {
+      await getCurrentWindow().close();
+    } catch (e) {
+      const msg = typeof e === "string" ? e : JSON.stringify(e);
+      setError(msg);
+      setLog((prev) => [...prev, `Close failed: ${msg}`]);
+    }
+  }
+
   async function runSolve() {
     setError(null);
     setSelectedN(null);
@@ -665,6 +676,9 @@ function App() {
             disabled={isRunning}
           >
             Clear
+          </button>
+          <button onClick={closeApp} disabled={isRunning || isSaving}>
+            Close
           </button>
         </div>
 
