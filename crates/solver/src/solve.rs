@@ -367,9 +367,25 @@ fn solve_values(config: &SolveConfig) -> (HashMap<Rational, ExprList>, SolverSta
     let deadline = config
         .time_limit_ms
         .map(|ms| started + Duration::from_millis(ms));
+    let has_duplicate_digits = {
+        let mut seen = [false; 10];
+        let mut dup = false;
+        for d in config.digits.iter() {
+            let idx = d as usize;
+            if idx < seen.len() {
+                if seen[idx] {
+                    dup = true;
+                    break;
+                }
+                seen[idx] = true;
+            }
+        }
+        dup
+    };
 
     let mut ctx = SolveContext {
         deadline,
+        has_duplicate_digits,
         stopped: false,
     };
 
@@ -386,6 +402,7 @@ fn solve_values(config: &SolveConfig) -> (HashMap<Rational, ExprList>, SolverSta
 
 struct SolveContext {
     deadline: Option<Instant>,
+    has_duplicate_digits: bool,
     stopped: bool,
 }
 
@@ -425,21 +442,6 @@ fn solve_unordered(
     let full_mask = (1u16 << n) - 1;
 
     let mut dp: Vec<HashMap<Rational, ExprList>> = vec![HashMap::new(); (full_mask + 1) as usize];
-    let has_duplicate_digits = {
-        let mut seen = [false; 10];
-        let mut dup = false;
-        for d in config.digits.iter() {
-            let idx = d as usize;
-            if idx < seen.len() {
-                if seen[idx] {
-                    dup = true;
-                    break;
-                }
-                seen[idx] = true;
-            }
-        }
-        dup
-    };
     let mut subset_cache: HashMap<u64, HashMap<Rational, ExprList>> = HashMap::new();
 
     for mask in 1..=full_mask {
@@ -447,7 +449,7 @@ fn solve_unordered(
             break;
         }
 
-        let subset_key = if has_duplicate_digits {
+        let subset_key = if ctx.has_duplicate_digits {
             let mut digits: [u8; 4] = [0; 4];
             let mut len: usize = 0;
             for (i, d) in config.digits.iter().enumerate() {

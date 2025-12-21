@@ -262,8 +262,9 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 - [x] Expose budgets in the desktop UI (Settings tab)
 - [x] Per-target cap for all-solutions
 - [ ] Improve deduplication:
-  - [ ] canonical forms for commutative/associative ops
-  - [ ] simplify rationals and obvious identities
+  - [x] canonical forms for commutative/associative ops (+/*) in unordered mode
+  - [x] simplify rationals (normalized/reduced fractions)
+  - [ ] simplify obvious identities (must not “drop” digits)
 - [ ] Add memoization layers:
   - [x] subset → computed results cache (unordered mode, duplicate digits)
   - [ ] disk cache keyed by digits + settings (optional)
