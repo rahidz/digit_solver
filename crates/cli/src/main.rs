@@ -1,8 +1,10 @@
 use clap::Parser;
 use digit_solver::{Digits, Expr, OpSet, SolveAllResult, SolveConfig, SolveResult, SolverStats};
+use directories::ProjectDirs;
+use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 enum UseMode {
@@ -231,6 +233,14 @@ struct Cli {
     /// Maximum number of solutions to print per target when --all is enabled
     #[arg(long, default_value_t = 25)]
     max_per_target: usize,
+
+    /// Enable on-disk caching for best-only runs (skipped when budgets are enabled).
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    cache: bool,
+
+    /// Cache directory override (defaults to an OS-specific cache directory).
+    #[arg(long)]
+    cache_dir: Option<PathBuf>,
 }
 
 fn main() {
@@ -296,26 +306,69 @@ fn main() {
 
     let digit_sets = digit_sets_for_use_mode(&digits, cli.use_mode, config.order);
 
-    let rendered = if cli.all {
+    if cli.all {
         let result = solve_all_multi(&config, &digit_sets, cli.max_per_target);
-        render_text_report_all(&config, cli.use_mode, digit_sets.len(), &result)
+        let rendered = render_text_report_all(&config, cli.use_mode, digit_sets.len(), &result);
+        write_output(&cli.output, rendered);
+        return;
+    }
+
+    let cache_enabled = cli.cache
+        && cli.max_candidates_generated.is_none()
+        && cli.max_states_visited.is_none()
+        && cli.time_limit_ms.is_none();
+
+    let cache_dir = if cache_enabled {
+        cache_dir(cli.cache_dir.as_ref())
     } else {
-        let result = solve_best_multi(&config, &digit_sets);
-        render_text_report_best(&config, cli.use_mode, digit_sets.len(), &result)
+        PathBuf::new()
     };
 
-    match cli.output {
-        Some(path) => {
-            std::fs::write(&path, rendered)
-                .unwrap_or_else(|e| fatal(&format!("failed to write {path:?}: {e}")));
+    let cache_key = if cache_enabled {
+        Some(CacheKey::from_request(&config, cli.use_mode, &digit_sets))
+    } else {
+        None
+    };
+
+    if let (true, Some(key)) = (cache_enabled, cache_key.as_ref()) {
+        let cache_path = cache_path_for_key(&cache_dir, key);
+        if let Some(report) = try_load_cached_report(&cache_path, key) {
+            eprintln!("cache hit: {}", cache_path.display());
+            write_output(&cli.output, report);
+            return;
         }
-        None => print!("{rendered}"),
+        eprintln!("cache miss: {}", cache_path.display());
+    }
+
+    let result = solve_best_multi(&config, &digit_sets);
+    let rendered = render_text_report_best(&config, cli.use_mode, digit_sets.len(), &result);
+
+    write_output(&cli.output, rendered.clone());
+
+    if cache_enabled
+        && !result.stats.stopped_early
+        && let Some(key) = cache_key
+    {
+        let cache_path = cache_path_for_key(&cache_dir, &key);
+        if let Err(e) = write_cached_report(&cache_path, &key, &rendered) {
+            eprintln!("cache write failed: {}: {e}", cache_path.display());
+        }
     }
 }
 
 fn fatal(message: &str) -> ! {
     eprintln!("error: {message}");
     std::process::exit(2);
+}
+
+fn write_output(output: &Option<PathBuf>, rendered: String) {
+    match output {
+        Some(path) => {
+            std::fs::write(path, rendered)
+                .unwrap_or_else(|e| fatal(&format!("failed to write {path:?}: {e}")));
+        }
+        None => print!("{rendered}"),
+    }
 }
 
 fn digits_key(digits: &[u8], preserve_order: bool) -> String {
@@ -362,6 +415,185 @@ fn digit_sets_for_use_mode(
     }
 
     out
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+struct CacheKey {
+    cache_version: u32,
+    mode: String,
+    use_mode: String,
+    digit_sets: Vec<String>,
+    min_target: i64,
+    max_target: i64,
+    concat: bool,
+    order: bool,
+    ops: CacheOps,
+    unary: CacheUnary,
+    keep_per_value: usize,
+    max_expr_cost: Option<u32>,
+    max_render_len: Option<u32>,
+    max_total_exprs_per_state: Option<u32>,
+    max_abs_numer: i128,
+    max_abs_denom: i128,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+struct CacheOps {
+    add: bool,
+    sub: bool,
+    mul: bool,
+    div: bool,
+    pow: bool,
+    root: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+struct CacheUnary {
+    sqrt_start_depth: u8,
+    sqrt_after_depth: u8,
+    fact_start_depth: u8,
+    fact_after_depth: u8,
+    double_fact_start: bool,
+    double_fact_after: bool,
+    sqr_start: bool,
+    sqr_after: bool,
+    cube_start: bool,
+    cube_after: bool,
+    cbrt_start: bool,
+    cbrt_after: bool,
+    inv_start: bool,
+    inv_after: bool,
+    pct_start: bool,
+    pct_after: bool,
+    subfact_start: bool,
+    subfact_after: bool,
+    gamma_start: bool,
+    gamma_after: bool,
+    dec_start: bool,
+    repeat_start_max_len: u8,
+    repeat_block_max_len: u8,
+}
+
+impl CacheKey {
+    fn from_request(config: &SolveConfig, use_mode: UseMode, digit_sets: &[Digits]) -> Self {
+        Self {
+            cache_version: 1,
+            mode: "best".to_string(),
+            use_mode: use_mode.as_str().to_string(),
+            digit_sets: digit_sets
+                .iter()
+                .map(|d| digits_key(d.as_slice(), config.order))
+                .collect(),
+            min_target: config.min_target,
+            max_target: config.max_target,
+            concat: config.concat,
+            order: config.order,
+            ops: CacheOps {
+                add: config.ops.add,
+                sub: config.ops.sub,
+                mul: config.ops.mul,
+                div: config.ops.div,
+                pow: config.ops.pow,
+                root: config.ops.root,
+            },
+            unary: CacheUnary {
+                sqrt_start_depth: config.sqrt_start_depth,
+                sqrt_after_depth: config.sqrt_after_depth,
+                fact_start_depth: config.fact_start_depth,
+                fact_after_depth: config.fact_after_depth,
+                double_fact_start: config.double_fact_start,
+                double_fact_after: config.double_fact_after,
+                sqr_start: config.sqr_start,
+                sqr_after: config.sqr_after,
+                cube_start: config.cube_start,
+                cube_after: config.cube_after,
+                cbrt_start: config.cbrt_start,
+                cbrt_after: config.cbrt_after,
+                inv_start: config.inv_start,
+                inv_after: config.inv_after,
+                pct_start: config.pct_start,
+                pct_after: config.pct_after,
+                subfact_start: config.subfact_start,
+                subfact_after: config.subfact_after,
+                gamma_start: config.gamma_start,
+                gamma_after: config.gamma_after,
+                dec_start: config.dec_start,
+                repeat_start_max_len: config.repeat_start_max_len,
+                repeat_block_max_len: config.repeat_block_max_len,
+            },
+            keep_per_value: config.keep_per_value,
+            max_expr_cost: config.max_expr_cost.map(|v| v as u32),
+            max_render_len: config.max_render_len.map(|v| v as u32),
+            max_total_exprs_per_state: config.max_total_exprs_per_state.map(|v| v as u32),
+            max_abs_numer: config.max_abs_numer,
+            max_abs_denom: config.max_abs_denom,
+        }
+    }
+
+    fn hash_hex(&self) -> String {
+        let bytes =
+            serde_json::to_vec(self).expect("cache key must be JSON-serializable (internal error)");
+        blake3::hash(&bytes).to_hex().to_string()
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct CachedReportV1 {
+    version: u32,
+    key: CacheKey,
+    report: String,
+}
+
+fn cache_dir(override_dir: Option<&PathBuf>) -> PathBuf {
+    if let Some(dir) = override_dir {
+        return dir.clone();
+    }
+
+    if let Some(proj) = ProjectDirs::from("com", "rahidz", "telraam") {
+        return proj.cache_dir().join("cli");
+    }
+
+    PathBuf::from(".telraam-cache")
+}
+
+fn cache_path_for_key(cache_dir: &Path, key: &CacheKey) -> PathBuf {
+    cache_dir.join(format!("best_{}.json", key.hash_hex()))
+}
+
+fn try_load_cached_report(cache_path: &Path, expected_key: &CacheKey) -> Option<String> {
+    let contents = std::fs::read_to_string(cache_path).ok()?;
+    let cached: CachedReportV1 = serde_json::from_str(&contents).ok()?;
+    if cached.version != 1 {
+        return None;
+    }
+    if cached.key != *expected_key {
+        return None;
+    }
+    Some(cached.report)
+}
+
+fn write_cached_report(cache_path: &Path, key: &CacheKey, report: &str) -> std::io::Result<()> {
+    if let Some(parent) = cache_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+
+    let cached = CachedReportV1 {
+        version: 1,
+        key: key.clone(),
+        report: report.to_string(),
+    };
+
+    let json = serde_json::to_vec_pretty(&cached)
+        .expect("cache file must be JSON-serializable (internal error)");
+
+    let tmp = cache_path.with_extension("json.tmp");
+    std::fs::write(&tmp, json)?;
+    if let Err(e) = std::fs::rename(&tmp, cache_path) {
+        // Windows rename fails if destination exists; fall back to replace.
+        let _ = std::fs::remove_file(cache_path);
+        std::fs::rename(&tmp, cache_path).map_err(|_| e)?;
+    }
+    Ok(())
 }
 
 fn sum_stats(mut acc: SolverStats, stats: SolverStats) -> SolverStats {

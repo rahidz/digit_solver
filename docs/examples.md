@@ -86,3 +86,17 @@ cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 \
   --max-states-visited 1000
 ```
 
+---
+
+## Disk cache (CLI)
+
+The CLI can cache best-only results on disk (keyed by digits + settings) to speed up repeat runs:
+
+```bash
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --cache true
+```
+
+Notes:
+
+- Cache is **best-only** (it is not used for `--all`).
+- Cache is skipped when budgets are enabled (`--time-limit-ms`, `--max-*`), to avoid caching partial runs.

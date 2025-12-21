@@ -268,7 +268,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 - [ ] Add memoization layers:
   - [x] subset → computed results cache (unordered mode, duplicate digits)
   - [x] persistent cache keyed by digits + settings (desktop localStorage; best mode)
-  - [ ] disk cache keyed by digits + settings (optional; CLI)
+  - [x] disk cache keyed by digits + settings (optional; CLI)
 - [ ] Parallelize:
   - [ ] per-subset / per-partition parallel combine
   - [ ] UI progress aggregation

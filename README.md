@@ -47,6 +47,12 @@ cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --time-limit-ms 2
 cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --max-candidates-generated 500000 --max-states-visited 1000
 ```
 
+Disk cache (best-only; skipped when budgets are enabled):
+
+```bash
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --cache true
+```
+
 Allow “drop one digit” (expert mode):
 
 ```bash
