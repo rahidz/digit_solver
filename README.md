@@ -169,3 +169,8 @@ Solver semantics, “simplicity” scoring, and UI/stack decisions live in `docs
 ## Security
 
 See `SECURITY.md`.
+
+## Releases
+
+- `CHANGELOG.md` tracks notable changes.
+- GitHub Actions `release.yml` builds CLI + desktop bundles for Windows/macOS/Linux on `v*` tags (draft release) and on manual dispatch.

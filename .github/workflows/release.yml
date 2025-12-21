@@ -1,12 +1,38 @@
-name: Release (placeholder)
+name: Release
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
+  create-release:
+    name: Create GitHub Release (tag only)
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.finalize.outputs.release_id }}
+    steps:
+      - name: Create draft release (tag only)
+        id: release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+
+      - name: Export release id
+        id: finalize
+        shell: bash
+        run: echo "release_id=${{ steps.release.outputs.id }}" >> "$GITHUB_OUTPUT"
+
   build-cli:
     name: Build CLI (${{ matrix.os }})
+    needs: create-release
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -15,12 +41,85 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
-        run: cargo build -p telraam-cli --release
-      - name: Upload artifact
+        run: cargo build -p telraam-cli --release --locked
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ -f target/release/telraam.exe ]; then
+            cp target/release/telraam.exe "dist/telraam-cli-${{ matrix.os }}.exe"
+          else
+            cp target/release/telraam "dist/telraam-cli-${{ matrix.os }}"
+          fi
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: telraam-cli-${{ matrix.os }}
-          path: |
-            target/release/telraam
-            target/release/telraam.exe
+          path: dist/*
+      - name: Upload release asset (tag only)
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
 
+  build-desktop:
+    name: Build Desktop (${{ matrix.platform }})
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04
+            args: ""
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: install dependencies (ubuntu only)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: install frontend dependencies
+        run: npm ci
+        working-directory: apps/desktop
+
+      - name: Build + upload to GitHub Release (tag only)
+        if: github.ref_type == 'tag'
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          projectPath: apps/desktop
+          tauriScript: npm run tauri
+          args: ${{ matrix.args }}
+
+      - name: Build (workflow dispatch / no release)
+        if: github.ref_type != 'tag'
+        run: npm run tauri build
+        working-directory: apps/desktop
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telraam-desktop-${{ matrix.platform }}
+          path: apps/desktop/src-tauri/target/release/bundle/**
+          if-no-files-found: error

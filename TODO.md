@@ -305,7 +305,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 - [ ] Create a clean release process:
   - [x] versioning + changelog
   - [ ] signed builds if feasible
-  - [ ] artifacts for Windows/macOS/Linux
+  - [x] artifacts for Windows/macOS/Linux (CLI + desktop via GitHub Actions)
 - [ ] Add documentation:
   - [x] “How it works” solver overview
   - [x] operation reference (exact semantics + domain restrictions)
