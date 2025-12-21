@@ -265,7 +265,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [x] canonical forms for commutative/associative ops (+/*) in unordered mode
   - [x] simplify rationals (normalized/reduced fractions)
   - [ ] simplify obvious identities (must not “drop” digits)
-- [ ] Add memoization layers:
+- [x] Add memoization layers:
   - [x] subset → computed results cache (unordered mode, duplicate digits)
   - [x] persistent cache keyed by digits + settings (desktop localStorage; best mode)
   - [x] disk cache keyed by digits + settings (optional; CLI)
@@ -306,7 +306,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [x] versioning + changelog
   - [ ] signed builds if feasible
   - [x] artifacts for Windows/macOS/Linux (CLI + desktop via GitHub Actions)
-- [ ] Add documentation:
+- [x] Add documentation:
   - [x] “How it works” solver overview
   - [x] operation reference (exact semantics + domain restrictions)
   - [x] example runs (include `1-7-8-9` reference outputs)
