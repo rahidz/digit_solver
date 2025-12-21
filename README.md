@@ -159,3 +159,13 @@ On Linux you may need system dependencies (webkit2gtk, librsvg). See `apps/deskt
 ## Decisions
 
 Solver semantics, “simplicity” scoring, and UI/stack decisions live in `docs/decisions.md`.
+
+## Documentation
+
+- `docs/how-it-works.md` — solver architecture (DP, scoring, pruning, determinism)
+- `docs/operations.md` — operation reference (domains, caps, rendering)
+- `docs/examples.md` — CLI examples + pointers to fixtures
+
+## Security
+
+See `SECURITY.md`.

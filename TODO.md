@@ -307,9 +307,9 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [ ] signed builds if feasible
   - [ ] artifacts for Windows/macOS/Linux
 - [ ] Add documentation:
-  - [ ] “How it works” solver overview
-  - [ ] operation reference (exact semantics + domain restrictions)
-  - [ ] example runs (include `1-7-8-9` reference outputs)
+  - [x] “How it works” solver overview
+  - [x] operation reference (exact semantics + domain restrictions)
+  - [x] example runs (include `1-7-8-9` reference outputs)
 - [x] Add project hygiene:
   - [x] issue templates (bug/feature)
   - [x] security policy
