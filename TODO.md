@@ -264,6 +264,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 - [ ] Improve deduplication:
   - [x] canonical forms for commutative/associative ops (+/*) in unordered mode
   - [x] simplify rationals (normalized/reduced fractions)
+  - [x] avoid swapped duplicates when operands are identical (unordered mode)
   - [ ] simplify obvious identities (must not “drop” digits)
 - [x] Add memoization layers:
   - [x] subset → computed results cache (unordered mode, duplicate digits)

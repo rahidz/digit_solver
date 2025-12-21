@@ -824,7 +824,10 @@ fn combine_states(
                             maybe_emit(config, op, le, re, out, stats, ctx);
 
                             // Also emit swapped for non-commutative ops in unordered mode.
-                            if !preserve_order && !op.is_commutative() {
+                            if !preserve_order
+                                && !op.is_commutative()
+                                && le.rendered() != re.rendered()
+                            {
                                 maybe_emit(config, op, re, le, out, stats, ctx);
                             }
                         }
