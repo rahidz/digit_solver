@@ -124,6 +124,8 @@ const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
 const DEFAULT_SHOW_EXPR_COUNTS = false;
 const DEFAULT_RESULT_FILTER: ResultFilter = "all";
+const DEFAULT_CONTINUATION_LIST_ENABLED = true;
+const DEFAULT_CONTINUATION_LIST_SIZE = 10;
 const DEFAULT_MAX_CANDIDATES_GENERATED = 0;
 const DEFAULT_MAX_STATES_VISITED = 0;
 const DEFAULT_TIME_LIMIT_MS = 0;
@@ -268,6 +270,12 @@ function App() {
   const [minTarget, setMinTarget] = useState<number>(DEFAULT_MIN);
   const [maxTarget, setMaxTarget] = useState<number>(DEFAULT_MAX);
   const [resultFilter, setResultFilter] = useState<ResultFilter>(DEFAULT_RESULT_FILTER);
+  const [continuationListEnabled, setContinuationListEnabled] = useState<boolean>(
+    DEFAULT_CONTINUATION_LIST_ENABLED,
+  );
+  const [continuationListSize, setContinuationListSize] = useState<number>(
+    DEFAULT_CONTINUATION_LIST_SIZE,
+  );
 
   const [concat, setConcat] = useState<boolean>(true);
   const [order, setOrder] = useState<boolean>(false);
@@ -364,6 +372,8 @@ function App() {
       outputPathDirty: boolean;
       showExprCounts: boolean;
       resultFilter: ResultFilter;
+      continuationListEnabled: boolean;
+      continuationListSize: number;
     }>(localStorage.getItem("telraam.settings.v1"));
 
     if (saved) {
@@ -425,6 +435,12 @@ function App() {
         saved.resultFilter === "missing"
       ) {
         setResultFilter(saved.resultFilter);
+      }
+      if (typeof saved.continuationListEnabled === "boolean") {
+        setContinuationListEnabled(saved.continuationListEnabled);
+      }
+      if (typeof saved.continuationListSize === "number") {
+        setContinuationListSize(saved.continuationListSize);
       }
     }
   }, []);
@@ -529,6 +545,8 @@ function App() {
         outputPathDirty,
         showExprCounts,
         resultFilter,
+        continuationListEnabled,
+        continuationListSize,
       }),
     );
   }, [
@@ -537,6 +555,8 @@ function App() {
     minTarget,
     maxTarget,
     resultFilter,
+    continuationListEnabled,
+    continuationListSize,
     concat,
     order,
     sqrtStartDepth,
@@ -591,6 +611,8 @@ function App() {
     setMinTarget(DEFAULT_MIN);
     setMaxTarget(DEFAULT_MAX);
     setResultFilter(DEFAULT_RESULT_FILTER);
+    setContinuationListEnabled(DEFAULT_CONTINUATION_LIST_ENABLED);
+    setContinuationListSize(DEFAULT_CONTINUATION_LIST_SIZE);
     setConcat(true);
     setOrder(false);
     setOps(DEFAULT_OPS);
@@ -1019,6 +1041,27 @@ function App() {
     if (resultFilter === "found") return responseAll.results.filter((r) => r.exprs.length > 0);
     return responseAll.results.filter((r) => r.exprs.length === 0);
   }, [responseAll, resultFilter]);
+  const continuationListCount = Math.max(
+    0,
+    safeInt(continuationListSize, DEFAULT_CONTINUATION_LIST_SIZE),
+  );
+  const continuationList = useMemo(() => {
+    if (!continuationListEnabled) return [];
+    if (continuationListCount === 0) return [];
+
+    const missing: number[] = [];
+    if (mode === "best" && responseBest) {
+      for (const r of responseBest.results) {
+        if (!r.expr) missing.push(r.n);
+      }
+    } else if (mode === "all" && responseAll) {
+      for (const r of responseAll.results) {
+        if (r.exprs.length === 0) missing.push(r.n);
+      }
+    }
+    return missing.slice(0, continuationListCount);
+  }, [continuationListEnabled, continuationListCount, mode, responseBest, responseAll]);
+  const continuationListText = continuationList.length > 0 ? continuationList.join(", ") : "—";
 
   const solveView = (
     <div className="grid">
@@ -1088,6 +1131,30 @@ function App() {
               />
               All (limited)
             </label>
+          </div>
+        </div>
+
+        <div className="row">
+          <div className="field">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={continuationListEnabled}
+                onChange={(e) => setContinuationListEnabled(e.target.checked)}
+                disabled={isRunning}
+              />
+              Continuation list (next missing n)
+            </label>
+            <div className="hint">Shows the next missing targets in the Status panel.</div>
+          </div>
+          <div className="field">
+            <label>Count</label>
+            <input
+              inputMode="numeric"
+              value={continuationListSize}
+              onChange={(e) => setContinuationListSize(Number(e.target.value))}
+              disabled={isRunning || !continuationListEnabled}
+            />
           </div>
         </div>
 
@@ -1168,6 +1235,19 @@ function App() {
               {lastFound ? `${lastFound.n} = ${lastFound.expr}` : "—"}
             </div>
           </div>
+          {continuationListEnabled ? (
+            <div
+              className="stat"
+              style={{ gridColumn: "1 / -1", cursor: "copy" }}
+              title="Click to copy"
+              onClick={() =>
+                navigator.clipboard.writeText(continuationListText).catch(() => undefined)
+              }
+            >
+              <div className="k">Continuation list (next {continuationListCount})</div>
+              <div className="v">{continuationListText}</div>
+            </div>
+          ) : null}
           {showExprCounts ? (
             <>
               <div className="stat">

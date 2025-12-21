@@ -286,8 +286,8 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [x] filter: missing only, found only
   - [x] click to copy expression
 - [ ] “Continuation list” feature (Telraam: **Vervolglist**):
-  - [ ] define behavior (e.g., show next N missing numbers, or append results in chunks)
-  - [ ] implement and document
+  - [x] define behavior (show next N missing targets)
+  - [x] implement and document
 - [ ] Robust input validation:
   - [ ] prevent forbidden digits in output
   - [ ] handle duplicate digits cleanly (e.g., `4,4,4,4`)
