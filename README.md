@@ -10,10 +10,10 @@ The project has a working solver, CLI, and a basic desktop UI:
 
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
-- Unary ops: `sqrt(x)` (exact-only) with separate “start digits” vs “after binary” depth limits
+- Unary ops: `sqrt(x)`, `x!`, `x!!` (exact-only) with separate “start digits” vs “after binary” limits
 - Desktop UI: Solve + Settings tabs, settings persistence, save-to-file
 
-See `TODO.md` for what’s next (more unary ops like factorial/decimals, cancellation/preview, performance work, releases).
+See `TODO.md` for what’s next (more unary ops like decimals, cancellation/preview, performance work, releases).
 
 ## Legacy reference
 
@@ -51,6 +51,20 @@ cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --sqrt-start-depth 1
 
 # Apply sqrt() after binary ops (up to 2 levels)
 cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --sqrt-after-depth 2
+```
+
+Enable factorial:
+
+```bash
+# Apply factorial to digit literals/concats (and optionally allow factorial-of-factorial via depth 2)
+cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --fact-start-depth 1
+cargo run -p telraam-cli -- --digits 3,3,3 --min 0 --max 800 --fact-start-depth 2
+
+# Apply factorial after binary ops
+cargo run -p telraam-cli -- --digits 2,2,2,2 --min 0 --max 200 --fact-after-depth 1
+
+# Double factorial (x!!)
+cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --double-fact-start true
 ```
 
 All-solutions (bounded per target):

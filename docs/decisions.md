@@ -84,9 +84,22 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
     - depth 1: `sqrt(x)`
     - depth 2: `sqrt(sqrt(x))`
     - depth 3: `sqrt(sqrt(sqrt(x)))`
+- `x!` (factorial)
+  - domain: **non-negative integers only**
+  - hard cap: `x <= 20` (prevents runaway / overflow)
+  - repeated application is allowed via nesting depth (this corresponds to Telraam’s **Fac(Fac)** checkbox):
+    - depth 1: `x!`
+    - depth 2: `(x!)!`
+- `x!!` (double factorial)
+  - domain: **non-negative integers only**
+  - hard cap: `x <= 20`
+  - definition: `n!! = n·(n-2)·(n-4)…`, with `0!! = 1` and `1!! = 1`
+  - note: `x!!` is **not** the same as “factorial twice” (Fac(Fac)); we treat these as separate operations
 - Telraam-style split:
-  - **Unary start numbers:** apply to digit literals / concatenations (`sqrt_start_depth`)
-  - **Unary after binary:** apply to any binary-result expression (`sqrt_after_depth`)
+  - **Unary start numbers:** apply to digit literals / concatenations
+    - `sqrt_start_depth`, `fact_start_depth`, `double_fact_start`
+  - **Unary after binary:** apply to any binary-result expression
+    - `sqrt_after_depth`, `fact_after_depth`, `double_fact_after`
 - Non-rational intermediate values:
   - **not supported yet** (we do not introduce algebraic numbers in v0.3; `sqrt(2)` is simply not generated)
 
@@ -117,6 +130,8 @@ Current default weights:
 - `^`: 4
 - `root`: 5
 - `sqrt`: 3
+- `!` (factorial): 6
+- `!!` (double factorial): 7
 
 ---
 

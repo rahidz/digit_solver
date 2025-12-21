@@ -129,6 +129,20 @@ pub struct SolveConfig {
     /// Enable `sqrt(x)` applied after binary ops, up to this nesting depth.
     pub sqrt_after_depth: u8,
 
+    /// Enable `x!` applied to digit literals / concatenations, up to this nesting depth.
+    ///
+    /// Example: with depth 2, the solver may generate `(x!)!`.
+    pub fact_start_depth: u8,
+
+    /// Enable `x!` applied after binary ops, up to this nesting depth.
+    pub fact_after_depth: u8,
+
+    /// Enable `x!!` (double factorial) applied to digit literals / concatenations.
+    pub double_fact_start: bool,
+
+    /// Enable `x!!` (double factorial) applied after binary ops.
+    pub double_fact_after: bool,
+
     /// Keep up to K best expressions per value in each DP state.
     pub keep_per_value: usize,
 
@@ -157,6 +171,10 @@ impl SolveConfig {
             order: false,
             sqrt_start_depth: 0,
             sqrt_after_depth: 0,
+            fact_start_depth: 0,
+            fact_after_depth: 0,
+            double_fact_start: false,
+            double_fact_after: false,
             keep_per_value: 6,
             max_expr_cost: None,
             max_render_len: None,
@@ -451,9 +469,27 @@ fn emit_unary_start(
 ) {
     emit_unary_chain(
         config,
-        base,
+        base.clone(),
         UnaryOp::Sqrt,
         config.sqrt_start_depth,
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Fact,
+        config.fact_start_depth,
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base,
+        UnaryOp::DoubleFact,
+        if config.double_fact_start { 1 } else { 0 },
         ExprOrigin::Start,
         out,
         stats,
@@ -468,9 +504,27 @@ fn emit_unary_after_binary(
 ) {
     emit_unary_chain(
         config,
-        base,
+        base.clone(),
         UnaryOp::Sqrt,
         config.sqrt_after_depth,
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Fact,
+        config.fact_after_depth,
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base,
+        UnaryOp::DoubleFact,
+        if config.double_fact_after { 1 } else { 0 },
         ExprOrigin::AfterBinary,
         out,
         stats,

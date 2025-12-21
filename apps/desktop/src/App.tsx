@@ -19,6 +19,10 @@ type SolveRequest = {
   order: boolean;
   sqrt_start_depth: number;
   sqrt_after_depth: number;
+  fact_start_depth: number;
+  fact_after_depth: number;
+  double_fact_start: boolean;
+  double_fact_after: boolean;
   ops: OpRequest;
   keep_per_value: number;
 };
@@ -61,6 +65,10 @@ const DEFAULT_OPS: OpRequest = {
 const DEFAULT_OUTPUT = "1-7-8-9#1.txt";
 const DEFAULT_SQRT_START_DEPTH = 0;
 const DEFAULT_SQRT_AFTER_DEPTH = 0;
+const DEFAULT_FACT_START_DEPTH = 0;
+const DEFAULT_FACT_AFTER_DEPTH = 0;
+const DEFAULT_DOUBLE_FACT_START = false;
+const DEFAULT_DOUBLE_FACT_AFTER = false;
 
 function safeParseJson<T>(raw: string | null): T | null {
   if (!raw) return null;
@@ -83,6 +91,10 @@ function App() {
   const [ops, setOps] = useState<OpRequest>(DEFAULT_OPS);
   const [sqrtStartDepth, setSqrtStartDepth] = useState<number>(DEFAULT_SQRT_START_DEPTH);
   const [sqrtAfterDepth, setSqrtAfterDepth] = useState<number>(DEFAULT_SQRT_AFTER_DEPTH);
+  const [factStartDepth, setFactStartDepth] = useState<number>(DEFAULT_FACT_START_DEPTH);
+  const [factAfterDepth, setFactAfterDepth] = useState<number>(DEFAULT_FACT_AFTER_DEPTH);
+  const [doubleFactStart, setDoubleFactStart] = useState<boolean>(DEFAULT_DOUBLE_FACT_START);
+  const [doubleFactAfter, setDoubleFactAfter] = useState<boolean>(DEFAULT_DOUBLE_FACT_AFTER);
   const [keepPerValue, setKeepPerValue] = useState<number>(6);
   const [outputPath, setOutputPath] = useState<string>(DEFAULT_OUTPUT);
 
@@ -108,6 +120,10 @@ function App() {
       order: boolean;
       sqrtStartDepth: number;
       sqrtAfterDepth: number;
+      factStartDepth: number;
+      factAfterDepth: number;
+      doubleFactStart: boolean;
+      doubleFactAfter: boolean;
       ops: OpRequest;
       keepPerValue: number;
       outputPath: string;
@@ -122,6 +138,10 @@ function App() {
       if (typeof saved.order === "boolean") setOrder(saved.order);
       if (typeof saved.sqrtStartDepth === "number") setSqrtStartDepth(saved.sqrtStartDepth);
       if (typeof saved.sqrtAfterDepth === "number") setSqrtAfterDepth(saved.sqrtAfterDepth);
+      if (typeof saved.factStartDepth === "number") setFactStartDepth(saved.factStartDepth);
+      if (typeof saved.factAfterDepth === "number") setFactAfterDepth(saved.factAfterDepth);
+      if (typeof saved.doubleFactStart === "boolean") setDoubleFactStart(saved.doubleFactStart);
+      if (typeof saved.doubleFactAfter === "boolean") setDoubleFactAfter(saved.doubleFactAfter);
       if (saved.ops) {
         setOps({
           add: !!saved.ops.add,
@@ -149,6 +169,10 @@ function App() {
         order,
         sqrtStartDepth,
         sqrtAfterDepth,
+        factStartDepth,
+        factAfterDepth,
+        doubleFactStart,
+        doubleFactAfter,
         ops,
         keepPerValue,
         outputPath,
@@ -163,6 +187,10 @@ function App() {
     order,
     sqrtStartDepth,
     sqrtAfterDepth,
+    factStartDepth,
+    factAfterDepth,
+    doubleFactStart,
+    doubleFactAfter,
     ops,
     keepPerValue,
     outputPath,
@@ -191,6 +219,10 @@ function App() {
     setOps(DEFAULT_OPS);
     setSqrtStartDepth(DEFAULT_SQRT_START_DEPTH);
     setSqrtAfterDepth(DEFAULT_SQRT_AFTER_DEPTH);
+    setFactStartDepth(DEFAULT_FACT_START_DEPTH);
+    setFactAfterDepth(DEFAULT_FACT_AFTER_DEPTH);
+    setDoubleFactStart(DEFAULT_DOUBLE_FACT_START);
+    setDoubleFactAfter(DEFAULT_DOUBLE_FACT_AFTER);
     setKeepPerValue(6);
     setOutputPath(DEFAULT_OUTPUT);
     setSelectedN(null);
@@ -207,6 +239,8 @@ function App() {
     lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
     lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
     lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
+    lines.push(`Unary factorial: start_depth=${factStartDepth}, after_depth=${factAfterDepth}`);
+    lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
@@ -229,6 +263,8 @@ function App() {
     lines.push(`Concatenation: ${concat ? "yes" : "no"}`);
     lines.push(`Order (Volgorde): ${order ? "yes" : "no"}`);
     lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
+    lines.push(`Unary factorial: start_depth=${factStartDepth}, after_depth=${factAfterDepth}`);
+    lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
@@ -308,6 +344,8 @@ function App() {
 
     const sqrtStartDepthClamped = Math.max(0, Math.min(3, Math.trunc(sqrtStartDepth)));
     const sqrtAfterDepthClamped = Math.max(0, Math.min(3, Math.trunc(sqrtAfterDepth)));
+    const factStartDepthClamped = Math.max(0, Math.min(2, Math.trunc(factStartDepth)));
+    const factAfterDepthClamped = Math.max(0, Math.min(2, Math.trunc(factAfterDepth)));
 
     const request: SolveRequest = {
       digits: digitsString,
@@ -317,6 +355,10 @@ function App() {
       order,
       sqrt_start_depth: sqrtStartDepthClamped,
       sqrt_after_depth: sqrtAfterDepthClamped,
+      fact_start_depth: factStartDepthClamped,
+      fact_after_depth: factAfterDepthClamped,
+      double_fact_start: doubleFactStart,
+      double_fact_after: doubleFactAfter,
       ops,
       keep_per_value: Math.max(1, Math.trunc(keepPerValue)),
     };
@@ -325,7 +367,7 @@ function App() {
     const started = performance.now();
     setLog((prev) => [
       ...prev,
-      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth}`,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after}`,
     ]);
 
     try {
@@ -706,7 +748,36 @@ function App() {
             Exact-only: sqrt is applied only when the result is a rational perfect square.
           </div>
         </div>
-        <div className="muted">More unary start ops (factorial, decimals, etc.) are planned next.</div>
+        <div className="checks">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={factStartDepth >= 1}
+              onChange={(e) => setFactStartDepth(e.target.checked ? 1 : 0)}
+              disabled={isRunning}
+            />
+            factorial (x!)
+          </label>
+          <label className={`check ${factStartDepth < 1 ? "disabled" : ""}`}>
+            <input
+              type="checkbox"
+              checked={factStartDepth >= 2}
+              onChange={(e) => setFactStartDepth(e.target.checked ? 2 : 1)}
+              disabled={isRunning || factStartDepth < 1}
+            />
+            factorial twice (fac(fac))
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={doubleFactStart}
+              onChange={(e) => setDoubleFactStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            double factorial (x!!)
+          </label>
+        </div>
+        <div className="muted">More unary start ops (decimals, etc.) are planned next.</div>
       </section>
 
       <section className="panel">
@@ -725,14 +796,43 @@ function App() {
           </select>
           <div className="hint">Keeping this split makes the search space manageable.</div>
         </div>
-        <div className="muted">More unary-after-binary ops (factorial, square, etc.) are planned.</div>
+        <div className="checks">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={factAfterDepth >= 1}
+              onChange={(e) => setFactAfterDepth(e.target.checked ? 1 : 0)}
+              disabled={isRunning}
+            />
+            factorial (x!) after binary
+          </label>
+          <label className={`check ${factAfterDepth < 1 ? "disabled" : ""}`}>
+            <input
+              type="checkbox"
+              checked={factAfterDepth >= 2}
+              onChange={(e) => setFactAfterDepth(e.target.checked ? 2 : 1)}
+              disabled={isRunning || factAfterDepth < 1}
+            />
+            factorial twice (fac(fac)) after binary
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={doubleFactAfter}
+              onChange={(e) => setDoubleFactAfter(e.target.checked)}
+              disabled={isRunning}
+            />
+            double factorial (x!!) after binary
+          </label>
+        </div>
+        <div className="muted">More unary-after-binary ops (square, etc.) are planned.</div>
       </section>
 
       <section className="panel wide">
         <h2>Notes</h2>
         <div className="muted">
-          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary sqrt is supported
-          (exact-only), with separate depth limits for “start digits” vs “after binary”.
+          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary sqrt and factorial
+          are supported (exact-only), with separate depth limits for “start digits” vs “after binary”.
         </div>
       </section>
     </div>

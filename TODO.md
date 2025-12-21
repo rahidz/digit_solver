@@ -99,7 +99,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
 
 ### 2.1 Main window (like `telraam_input.png`)
 
-- [ ] Inputs:
+- [x] Inputs:
   - [x] digit entry (3–4 fields + validation)
   - [x] range `From` / `To` (default `0..200`)
   - [x] run mode: best-only vs all-solutions (bounded; MVP)
@@ -117,19 +117,19 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
 
 ### 2.2 Settings tab (like `telraam_settings.png`)
 
-- [ ] Binary ops group:
+- [x] Binary ops group:
   - [x] add/sub/mul/div toggles (MVP)
-  - [x] placeholders for exp/root (disabled, coming soon)
-- [ ] Concatenation group:
+  - [x] exp/root toggles
+- [x] Concatenation group:
   - [x] enable/disable
   - [x] “first/last” enumeration order (placeholder; not implemented)
 - [x] “Order” toggle (**Volgorde**) for digit order rule
-- [ ] Advanced ops sections present but disabled until implemented:
-  - [x] unary-on-start-digits group (disabled placeholders)
-  - [x] unary-after-binary group (disabled placeholders)
+- [ ] Advanced ops sections present:
+  - [x] unary-on-start-digits group (sqrt + factorial + double factorial)
+  - [x] unary-after-binary group (sqrt + factorial + double factorial)
   - [ ] “Show expression count” instrumentation checkbox (like **Toon Aantal Expressies**)
 - [x] “Reset to defaults” button (like **Herstel Standaardinstellingen**)
-- [ ] Persist settings:
+- [x] Persist settings:
   - [x] store last used digits / settings in localStorage (desktop app)
 
 ### 2.3 Background compute + cancellation
@@ -205,14 +205,15 @@ Implement unary operators in an incremental, testable way:
 
 ### 5.2 Factorial family
 
-- [ ] `x!` (factorial):
-  - [ ] domain: non-negative integers only
-  - [ ] cap input size (avoid explosion)
-- [ ] `x!!` (double factorial):
-  - [ ] domain: non-negative integers only
-- [ ] “factorial-of-factorial” (Telraam checkbox **Fac(Fac)**):
-  - [ ] define whether it means applying factorial twice, or just enabling `!!`
-  - [ ] implement accordingly and align UI labels
+- [x] `x!` (factorial):
+  - [x] domain: non-negative integers only
+  - [x] cap input size (avoid explosion): `x <= 20`
+- [x] `x!!` (double factorial):
+  - [x] domain: non-negative integers only
+  - [x] cap input size: `x <= 20`
+- [x] “factorial-of-factorial” (Telraam checkbox **Fac(Fac)**):
+  - [x] define meaning: apply factorial twice (`(x!)!`), not `x!!`
+  - [x] implement + align UI labels (separate from double factorial)
 
 ### 5.3 Decimal point + repeating decimals (overline)
 

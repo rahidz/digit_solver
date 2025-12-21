@@ -69,6 +69,30 @@ struct Cli {
     )]
     sqrt_after_depth: u8,
 
+    /// Apply factorial (x!) to digit literals / concatenations up to this nesting depth (0-2)
+    #[arg(
+        long,
+        default_value_t = 0,
+        value_parser = clap::value_parser!(u8).range(0..=2)
+    )]
+    fact_start_depth: u8,
+
+    /// Apply factorial (x!) after binary ops up to this nesting depth (0-2)
+    #[arg(
+        long,
+        default_value_t = 0,
+        value_parser = clap::value_parser!(u8).range(0..=2)
+    )]
+    fact_after_depth: u8,
+
+    /// Enable double factorial (x!!) on digit literals / concatenations
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    double_fact_start: bool,
+
+    /// Enable double factorial (x!!) after binary ops
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    double_fact_after: bool,
+
     /// Output file path (omit to print to stdout)
     #[arg(long)]
     output: Option<PathBuf>,
@@ -115,6 +139,10 @@ fn main() {
         order: cli.order,
         sqrt_start_depth: cli.sqrt_start_depth,
         sqrt_after_depth: cli.sqrt_after_depth,
+        fact_start_depth: cli.fact_start_depth,
+        fact_after_depth: cli.fact_after_depth,
+        double_fact_start: cli.double_fact_start,
+        double_fact_after: cli.double_fact_after,
         keep_per_value: cli.keep_per_value,
         max_expr_cost: None,
         max_render_len: None,
@@ -172,6 +200,14 @@ fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveRes
     out.push_str(&format!(
         "Unary sqrt: start_depth={}, after_depth={}\n",
         config.sqrt_start_depth, config.sqrt_after_depth
+    ));
+    out.push_str(&format!(
+        "Unary factorial: start_depth={}, after_depth={}\n",
+        config.fact_start_depth, config.fact_after_depth
+    ));
+    out.push_str(&format!(
+        "Unary double factorial: start={}, after={}\n",
+        config.double_fact_start, config.double_fact_after
     ));
     out.push_str(&format!(
         "Range: {}..{}\n",
@@ -245,6 +281,14 @@ fn render_text_report_all(config: &SolveConfig, result: &digit_solver::SolveAllR
     out.push_str(&format!(
         "Unary sqrt: start_depth={}, after_depth={}\n",
         config.sqrt_start_depth, config.sqrt_after_depth
+    ));
+    out.push_str(&format!(
+        "Unary factorial: start_depth={}, after_depth={}\n",
+        config.fact_start_depth, config.fact_after_depth
+    ));
+    out.push_str(&format!(
+        "Unary double factorial: start={}, after={}\n",
+        config.double_fact_start, config.double_fact_after
     ));
     out.push_str(&format!(
         "Range: {}..{}\n",

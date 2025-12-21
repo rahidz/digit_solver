@@ -11,26 +11,78 @@ pub enum ExprOrigin {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnaryOp {
     Sqrt,
+    Fact,
+    DoubleFact,
 }
 
 impl UnaryOp {
     pub fn op_cost(self) -> i32 {
         match self {
             Self::Sqrt => 3,
+            Self::Fact => 6,
+            Self::DoubleFact => 7,
         }
     }
 
     pub fn apply(self, value: Rational) -> Option<Rational> {
         match self {
             Self::Sqrt => value.checked_nth_root_int(2),
+            Self::Fact => factorial(value),
+            Self::DoubleFact => double_factorial(value),
         }
     }
 
     pub fn render(self, inner: &Expr) -> String {
         match self {
             Self::Sqrt => format!("sqrt({})", inner.rendered()),
+            Self::Fact => match &inner.kind {
+                ExprKind::Lit { .. } => format!("{}!", inner.rendered()),
+                ExprKind::Unary { .. } | ExprKind::Bin { .. } => format!("({})!", inner.rendered()),
+            },
+            Self::DoubleFact => match &inner.kind {
+                ExprKind::Lit { .. } => format!("{}!!", inner.rendered()),
+                ExprKind::Unary { .. } | ExprKind::Bin { .. } => {
+                    format!("({})!!", inner.rendered())
+                }
+            },
         }
     }
+}
+
+fn factorial(value: Rational) -> Option<Rational> {
+    const MAX_N: i64 = 20;
+
+    let n = value.to_i64_if_integer()?;
+    if !(0..=MAX_N).contains(&n) {
+        return None;
+    }
+
+    let mut acc: i128 = 1;
+    for k in 2..=n {
+        acc = acc.checked_mul(k as i128)?;
+    }
+
+    let acc = i64::try_from(acc).ok()?;
+    Some(Rational::from_i64(acc))
+}
+
+fn double_factorial(value: Rational) -> Option<Rational> {
+    const MAX_N: i64 = 20;
+
+    let n = value.to_i64_if_integer()?;
+    if !(0..=MAX_N).contains(&n) {
+        return None;
+    }
+
+    let mut acc: i128 = 1;
+    let mut k = n;
+    while k > 1 {
+        acc = acc.checked_mul(k as i128)?;
+        k -= 2;
+    }
+
+    let acc = i64::try_from(acc).ok()?;
+    Some(Rational::from_i64(acc))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
