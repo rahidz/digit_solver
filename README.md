@@ -10,10 +10,10 @@ The project has a working solver, CLI, and a basic desktop UI:
 
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
-- Unary ops: `sqrt(x)`, `x!`, `x!!` (exact-only) with separate “start digits” vs “after binary” limits
+- Unary ops: `sqrt(x)`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
 - Desktop UI: Solve + Settings tabs, settings persistence, save-to-file
 
-See `TODO.md` for what’s next (more unary ops like decimals, cancellation/preview, performance work, releases).
+See `TODO.md` for what’s next (more unary ops like square/cube, cancellation/preview, performance work, releases).
 
 ## Legacy reference
 
@@ -65,6 +65,19 @@ cargo run -p telraam-cli -- --digits 2,2,2,2 --min 0 --max 200 --fact-after-dept
 
 # Double factorial (x!!)
 cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --double-fact-start true
+```
+
+Enable decimals / repeating decimals:
+
+```bash
+# Finite decimals like `.8` / `.19`
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --dec-start true
+
+# Repeating decimals, tail-repeat form like `.7r` / `.19r` (max pattern length 2 here)
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --repeat-start-max-len 2
+
+# Repeating decimals, block-repeat form like `.(18)r` / `.(189)r` (max pattern length 3 here)
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --repeat-block-max-len 3
 ```
 
 All-solutions (bounded per target):

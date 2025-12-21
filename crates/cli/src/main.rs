@@ -93,6 +93,30 @@ struct Cli {
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     double_fact_after: bool,
 
+    /// Enable decimal start numbers like `.8` or `.19`
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    dec_start: bool,
+
+    /// Enable repeating decimal start numbers like `.7r` or `.19r` (tail-repeat form)
+    ///
+    /// This value is the maximum pattern length allowed for the `.xxr` form (0-4). 0 disables.
+    #[arg(
+        long,
+        default_value_t = 0,
+        value_parser = clap::value_parser!(u8).range(0..=4)
+    )]
+    repeat_start_max_len: u8,
+
+    /// Enable repeating decimal start numbers where the whole block repeats (like `.(18)r`).
+    ///
+    /// This value is the maximum pattern length allowed for the `.(xx)r` form (0-4). 0 disables.
+    #[arg(
+        long,
+        default_value_t = 0,
+        value_parser = clap::value_parser!(u8).range(0..=4)
+    )]
+    repeat_block_max_len: u8,
+
     /// Output file path (omit to print to stdout)
     #[arg(long)]
     output: Option<PathBuf>,
@@ -143,6 +167,9 @@ fn main() {
         fact_after_depth: cli.fact_after_depth,
         double_fact_start: cli.double_fact_start,
         double_fact_after: cli.double_fact_after,
+        dec_start: cli.dec_start,
+        repeat_start_max_len: cli.repeat_start_max_len,
+        repeat_block_max_len: cli.repeat_block_max_len,
         keep_per_value: cli.keep_per_value,
         max_expr_cost: None,
         max_render_len: None,
@@ -208,6 +235,18 @@ fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveRes
     out.push_str(&format!(
         "Unary double factorial: start={}, after={}\n",
         config.double_fact_start, config.double_fact_after
+    ));
+    out.push_str(&format!(
+        "Decimal start: {}\n",
+        if config.dec_start { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Repeating decimal max len (.xxr): {}\n",
+        config.repeat_start_max_len
+    ));
+    out.push_str(&format!(
+        "Repeating decimal block max len (.(xx)r): {}\n",
+        config.repeat_block_max_len
     ));
     out.push_str(&format!(
         "Range: {}..{}\n",
@@ -289,6 +328,18 @@ fn render_text_report_all(config: &SolveConfig, result: &digit_solver::SolveAllR
     out.push_str(&format!(
         "Unary double factorial: start={}, after={}\n",
         config.double_fact_start, config.double_fact_after
+    ));
+    out.push_str(&format!(
+        "Decimal start: {}\n",
+        if config.dec_start { "yes" } else { "no" }
+    ));
+    out.push_str(&format!(
+        "Repeating decimal max len (.xxr): {}\n",
+        config.repeat_start_max_len
+    ));
+    out.push_str(&format!(
+        "Repeating decimal block max len (.(xx)r): {}\n",
+        config.repeat_block_max_len
     ));
     out.push_str(&format!(
         "Range: {}..{}\n",

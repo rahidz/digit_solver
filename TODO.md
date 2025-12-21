@@ -219,16 +219,17 @@ Implement unary operators in an incremental, testable way:
 
 Based on examples like `.1r`, `.19r`, `.(189)r`, and `.8`:
 
-- [ ] Decimal construction:
-  - [ ] allow turning an integer literal into a decimal literal (e.g. `8` → `.8`)
-  - [ ] allow inserting a decimal point into a concatenation (e.g. `19` → `1.9`?) — clarify desired rule
-  - [ ] represent decimals exactly as rationals when finite
-- [ ] Repeating decimals / overline:
-  - [ ] `.xr` means `0.\overline{x}` (e.g. `.7r = 7/9`)
-  - [ ] `.xxr` and `.(xx)r` (as seen in settings screenshot) — define exact meaning
-  - [ ] convert repeat patterns into exact fractions
-- [ ] Ensure formatting does not introduce forbidden digits:
-  - [ ] internal op could be `repeat(x)` printed as `.xr` or `0.\u0305x` (overline) depending on display mode
+- [x] Decimal construction:
+  - [x] allow turning an integer literal into a decimal literal (e.g. `8` → `.8`)
+  - [x] decide rule for decimal placement: **leading decimals only** (`.19`, not `1.9`) in v0.4
+  - [x] represent decimals exactly as rationals when finite
+- [x] Repeating decimals / overline:
+  - [x] `.xr` means `0.\overline{x}` (e.g. `.7r = 7/9`)
+  - [x] `.xxr` means `0.x\overline{x}` (last digit repeats; e.g. `.19r = 0.1\overline{9} = 0.2`)
+  - [x] `.(xx)r` means `0.\overline{xx}` (whole block repeats; e.g. `.(18)r = 18/99`)
+  - [x] convert repeat patterns into exact fractions
+- [x] Ensure formatting does not introduce forbidden digits:
+  - [x] render as `.digits` / `.digitsr` / `.(digits)r` (no `0.` prefix)
 
 ### 5.4 Square / cube / reciprocal / percent / gamma / subfactorial (later)
 

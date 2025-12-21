@@ -95,9 +95,20 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
   - hard cap: `x <= 20`
   - definition: `n!! = n·(n-2)·(n-4)…`, with `0!! = 1` and `1!! = 1`
   - note: `x!!` is **not** the same as “factorial twice” (Fac(Fac)); we treat these as separate operations
+- Decimal (start numbers only)
+  - `.d1d2..dk` means `(d1d2..dk) / 10^k` (e.g. `.8 = 8/10`, `.19 = 19/100`)
+  - this depends on the *digit string* (including leading zeros), not just the numeric value
+  - enabled via `dec_start`
+- Repeating decimals (start numbers only)
+  - Tail-repeat form `.d1d2..dkr` means `0.d1d2..d(k-1)\overline{dk}`
+    - examples: `.9r = 0.\overline{9} = 1`, `.19r = 0.1\overline{9} = 0.2`, `.79r = 0.7\overline{9} = 0.8`
+    - enabled via `repeat_start_max_len` (max pattern length; `0` disables)
+  - Block-repeat form `.(d1d2..dk)r` means `0.\overline{d1d2..dk} = (d1d2..dk) / (10^k - 1)`
+    - example: `.(189)r = 189/999`
+    - enabled via `repeat_block_max_len` (max pattern length; `0` disables)
 - Telraam-style split:
   - **Unary start numbers:** apply to digit literals / concatenations
-    - `sqrt_start_depth`, `fact_start_depth`, `double_fact_start`
+    - `sqrt_start_depth`, `fact_start_depth`, `double_fact_start`, `dec_start`, `repeat_start_max_len`, `repeat_block_max_len`
   - **Unary after binary:** apply to any binary-result expression
     - `sqrt_after_depth`, `fact_after_depth`, `double_fact_after`
 - Non-rational intermediate values:
@@ -132,6 +143,8 @@ Current default weights:
 - `sqrt`: 3
 - `!` (factorial): 6
 - `!!` (double factorial): 7
+- `dec` (leading decimal point): 2
+- `repeat` (repeating decimal): 3
 
 ---
 

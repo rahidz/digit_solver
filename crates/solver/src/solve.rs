@@ -143,6 +143,29 @@ pub struct SolveConfig {
     /// Enable `x!!` (double factorial) applied after binary ops.
     pub double_fact_after: bool,
 
+    /// Enable decimal literals formed from digit sequences, printed like `.8` or `.19`.
+    ///
+    /// Semantics: for digit string `d1d2..dk`, `.d1d2..dk = (d1d2..dk) / 10^k`.
+    ///
+    /// This is a Telraam-style "unary start number" operation: it is generated directly from
+    /// digit literals / concatenations, not from arbitrary intermediate results.
+    pub dec_start: bool,
+
+    /// Enable repeating decimals formed from digit sequences, printed like `.7r`, `.19r`, or `.(189)r`.
+    ///
+    /// Semantics: for digit string `d1d2..dk`, `.d1d2..dkr = 0.d1d2..d(k-1)\overline{dk}`.
+    /// In other words: the last digit repeats forever (e.g. `.79r = 0.7\overline{9} = 0.8`).
+    ///
+    /// The maximum pattern length allowed. Set to 0 to disable.
+    pub repeat_start_max_len: u8,
+
+    /// Enable repeating decimals where the whole block repeats, printed like `.(18)r` or `.(189)r`.
+    ///
+    /// Semantics: for digit string `d1d2..dk`, `.(d1d2..dk)r = 0.\overline{d1d2..dk} = (d1d2..dk) / (10^k - 1)`.
+    ///
+    /// The maximum pattern length allowed. Set to 0 to disable.
+    pub repeat_block_max_len: u8,
+
     /// Keep up to K best expressions per value in each DP state.
     pub keep_per_value: usize,
 
@@ -175,6 +198,9 @@ impl SolveConfig {
             fact_after_depth: 0,
             double_fact_start: false,
             double_fact_after: false,
+            dec_start: false,
+            repeat_start_max_len: 0,
+            repeat_block_max_len: 0,
             keep_per_value: 6,
             max_expr_cost: None,
             max_render_len: None,
@@ -342,23 +368,77 @@ fn seed_literals_for_mask(
         let lit = Expr::lit(d.to_string(), Rational::from_i64(d as i64));
         stats.candidates_generated += 1;
         insert_expr(config, out, lit.clone(), stats);
-        emit_unary_start(config, lit, out, stats);
+        emit_unary_start(config, lit.clone(), out, stats);
+
+        if config.dec_start && let Some(dec_value) = UnaryOp::Dec.apply(&lit) {
+            let dec = Expr::unary(UnaryOp::Dec, lit.clone(), dec_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, dec.clone(), stats);
+            emit_unary_start(config, dec, out, stats);
+        }
+
+        if config.repeat_start_max_len >= 1 && let Some(rep_value) = UnaryOp::RepeatTail.apply(&lit)
+        {
+            let rep = Expr::unary(UnaryOp::RepeatTail, lit, rep_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, rep.clone(), stats);
+            emit_unary_start(config, rep, out, stats);
+        }
         return;
     }
 
-    if !config.concat {
+    let wants_sequences = config.concat
+        || config.dec_start
+        || (config.repeat_start_max_len as usize) >= digits.len()
+        || (config.repeat_block_max_len as usize) >= digits.len();
+    if !wants_sequences {
         return;
     }
 
     for perm in permutations(&digits) {
-        if perm.len() > 1 && perm[0] == 0 {
-            continue;
-        }
         let (text, value) = concat_digits(&perm);
-        let lit = Expr::lit(text, value);
-        stats.candidates_generated += 1;
-        insert_expr(config, out, lit.clone(), stats);
-        emit_unary_start(config, lit, out, stats);
+        if config.concat && !(perm.len() > 1 && perm[0] == 0) {
+            let lit = Expr::lit(text.clone(), value);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, lit.clone(), stats);
+            emit_unary_start(config, lit, out, stats);
+        }
+
+        if config.dec_start {
+            let inner = Expr::lit(text.clone(), value);
+            let Some(dec_value) = UnaryOp::Dec.apply(&inner) else {
+                continue;
+            };
+            let dec = Expr::unary(UnaryOp::Dec, inner, dec_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, dec.clone(), stats);
+            emit_unary_start(config, dec, out, stats);
+        }
+
+        if config.repeat_start_max_len > 0 && perm.len() <= config.repeat_start_max_len as usize {
+            let inner = Expr::lit(text.clone(), value);
+            let Some(rep_value) = UnaryOp::RepeatTail.apply(&inner) else {
+                continue;
+            };
+            let rep = Expr::unary(UnaryOp::RepeatTail, inner, rep_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, rep.clone(), stats);
+            emit_unary_start(config, rep, out, stats);
+        }
+
+        if config.repeat_block_max_len > 0
+            && perm.len() >= 2
+            && perm.len() <= config.repeat_block_max_len as usize
+        {
+            let inner = Expr::lit(text.clone(), value);
+            let Some(rep_value) = UnaryOp::RepeatBlock.apply(&inner) else {
+                continue;
+            };
+            let rep = Expr::unary(UnaryOp::RepeatBlock, inner, rep_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, rep.clone(), stats);
+            emit_unary_start(config, rep, out, stats);
+        }
     }
 }
 
@@ -375,23 +455,74 @@ fn seed_literals_for_interval(
         let lit = Expr::lit(d.to_string(), Rational::from_i64(d as i64));
         stats.candidates_generated += 1;
         insert_expr(config, out, lit.clone(), stats);
-        emit_unary_start(config, lit, out, stats);
-        return;
-    }
+        emit_unary_start(config, lit.clone(), out, stats);
 
-    if !config.concat {
+        if config.dec_start && let Some(dec_value) = UnaryOp::Dec.apply(&lit) {
+            let dec = Expr::unary(UnaryOp::Dec, lit.clone(), dec_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, dec.clone(), stats);
+            emit_unary_start(config, dec, out, stats);
+        }
+
+        if config.repeat_start_max_len >= 1 && let Some(rep_value) = UnaryOp::RepeatTail.apply(&lit)
+        {
+            let rep = Expr::unary(UnaryOp::RepeatTail, lit, rep_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, rep.clone(), stats);
+            emit_unary_start(config, rep, out, stats);
+        }
         return;
     }
 
     let slice = &digits[i..=j];
-    if slice.len() > 1 && slice[0] == 0 {
+    let wants_sequences = config.concat
+        || config.dec_start
+        || (config.repeat_start_max_len as usize) >= slice.len()
+        || (config.repeat_block_max_len as usize) >= slice.len();
+    if !wants_sequences {
         return;
     }
+
     let (text, value) = concat_digits(slice);
-    let lit = Expr::lit(text, value);
-    stats.candidates_generated += 1;
-    insert_expr(config, out, lit.clone(), stats);
-    emit_unary_start(config, lit, out, stats);
+    if config.concat && !(slice.len() > 1 && slice[0] == 0) {
+        let lit = Expr::lit(text.clone(), value);
+        stats.candidates_generated += 1;
+        insert_expr(config, out, lit.clone(), stats);
+        emit_unary_start(config, lit, out, stats);
+    }
+
+    if config.dec_start {
+        let inner = Expr::lit(text.clone(), value);
+        if let Some(dec_value) = UnaryOp::Dec.apply(&inner) {
+            let dec = Expr::unary(UnaryOp::Dec, inner, dec_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, dec.clone(), stats);
+            emit_unary_start(config, dec, out, stats);
+        }
+    }
+
+    if config.repeat_start_max_len > 0 && slice.len() <= config.repeat_start_max_len as usize {
+        let inner = Expr::lit(text.clone(), value);
+        if let Some(rep_value) = UnaryOp::RepeatTail.apply(&inner) {
+            let rep = Expr::unary(UnaryOp::RepeatTail, inner, rep_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, rep.clone(), stats);
+            emit_unary_start(config, rep, out, stats);
+        }
+    }
+
+    if config.repeat_block_max_len > 0
+        && slice.len() >= 2
+        && slice.len() <= config.repeat_block_max_len as usize
+    {
+        let inner = Expr::lit(text, value);
+        if let Some(rep_value) = UnaryOp::RepeatBlock.apply(&inner) {
+            let rep = Expr::unary(UnaryOp::RepeatBlock, inner, rep_value, ExprOrigin::Start);
+            stats.candidates_generated += 1;
+            insert_expr(config, out, rep.clone(), stats);
+            emit_unary_start(config, rep, out, stats);
+        }
+    }
 }
 
 fn concat_digits(digits: &[u8]) -> (String, Rational) {
@@ -546,7 +677,7 @@ fn emit_unary_chain(
 
     let mut current = base;
     for _ in 0..max_depth {
-        let Some(value) = op.apply(current.value()) else {
+        let Some(value) = op.apply(&current) else {
             break;
         };
         if value.abs_numer() > config.max_abs_numer || value.abs_denom() > config.max_abs_denom {

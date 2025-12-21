@@ -23,6 +23,9 @@ type SolveRequest = {
   fact_after_depth: number;
   double_fact_start: boolean;
   double_fact_after: boolean;
+  dec_start: boolean;
+  repeat_start_max_len: number;
+  repeat_block_max_len: number;
   ops: OpRequest;
   keep_per_value: number;
 };
@@ -69,6 +72,9 @@ const DEFAULT_FACT_START_DEPTH = 0;
 const DEFAULT_FACT_AFTER_DEPTH = 0;
 const DEFAULT_DOUBLE_FACT_START = false;
 const DEFAULT_DOUBLE_FACT_AFTER = false;
+const DEFAULT_DEC_START = false;
+const DEFAULT_REPEAT_START_MAX_LEN = 0;
+const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
 
 function safeParseJson<T>(raw: string | null): T | null {
   if (!raw) return null;
@@ -95,6 +101,9 @@ function App() {
   const [factAfterDepth, setFactAfterDepth] = useState<number>(DEFAULT_FACT_AFTER_DEPTH);
   const [doubleFactStart, setDoubleFactStart] = useState<boolean>(DEFAULT_DOUBLE_FACT_START);
   const [doubleFactAfter, setDoubleFactAfter] = useState<boolean>(DEFAULT_DOUBLE_FACT_AFTER);
+  const [decStart, setDecStart] = useState<boolean>(DEFAULT_DEC_START);
+  const [repeatStartMaxLen, setRepeatStartMaxLen] = useState<number>(DEFAULT_REPEAT_START_MAX_LEN);
+  const [repeatBlockMaxLen, setRepeatBlockMaxLen] = useState<number>(DEFAULT_REPEAT_BLOCK_MAX_LEN);
   const [keepPerValue, setKeepPerValue] = useState<number>(6);
   const [outputPath, setOutputPath] = useState<string>(DEFAULT_OUTPUT);
 
@@ -124,6 +133,9 @@ function App() {
       factAfterDepth: number;
       doubleFactStart: boolean;
       doubleFactAfter: boolean;
+      decStart: boolean;
+      repeatStartMaxLen: number;
+      repeatBlockMaxLen: number;
       ops: OpRequest;
       keepPerValue: number;
       outputPath: string;
@@ -142,6 +154,9 @@ function App() {
       if (typeof saved.factAfterDepth === "number") setFactAfterDepth(saved.factAfterDepth);
       if (typeof saved.doubleFactStart === "boolean") setDoubleFactStart(saved.doubleFactStart);
       if (typeof saved.doubleFactAfter === "boolean") setDoubleFactAfter(saved.doubleFactAfter);
+      if (typeof saved.decStart === "boolean") setDecStart(saved.decStart);
+      if (typeof saved.repeatStartMaxLen === "number") setRepeatStartMaxLen(saved.repeatStartMaxLen);
+      if (typeof saved.repeatBlockMaxLen === "number") setRepeatBlockMaxLen(saved.repeatBlockMaxLen);
       if (saved.ops) {
         setOps({
           add: !!saved.ops.add,
@@ -173,6 +188,9 @@ function App() {
         factAfterDepth,
         doubleFactStart,
         doubleFactAfter,
+        decStart,
+        repeatStartMaxLen,
+        repeatBlockMaxLen,
         ops,
         keepPerValue,
         outputPath,
@@ -191,6 +209,9 @@ function App() {
     factAfterDepth,
     doubleFactStart,
     doubleFactAfter,
+    decStart,
+    repeatStartMaxLen,
+    repeatBlockMaxLen,
     ops,
     keepPerValue,
     outputPath,
@@ -223,6 +244,9 @@ function App() {
     setFactAfterDepth(DEFAULT_FACT_AFTER_DEPTH);
     setDoubleFactStart(DEFAULT_DOUBLE_FACT_START);
     setDoubleFactAfter(DEFAULT_DOUBLE_FACT_AFTER);
+    setDecStart(DEFAULT_DEC_START);
+    setRepeatStartMaxLen(DEFAULT_REPEAT_START_MAX_LEN);
+    setRepeatBlockMaxLen(DEFAULT_REPEAT_BLOCK_MAX_LEN);
     setKeepPerValue(6);
     setOutputPath(DEFAULT_OUTPUT);
     setSelectedN(null);
@@ -241,6 +265,9 @@ function App() {
     lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
     lines.push(`Unary factorial: start_depth=${factStartDepth}, after_depth=${factAfterDepth}`);
     lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
+    lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
+    lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
+    lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
@@ -265,6 +292,9 @@ function App() {
     lines.push(`Unary sqrt: start_depth=${sqrtStartDepth}, after_depth=${sqrtAfterDepth}`);
     lines.push(`Unary factorial: start_depth=${factStartDepth}, after_depth=${factAfterDepth}`);
     lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
+    lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
+    lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
+    lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
@@ -346,6 +376,8 @@ function App() {
     const sqrtAfterDepthClamped = Math.max(0, Math.min(3, Math.trunc(sqrtAfterDepth)));
     const factStartDepthClamped = Math.max(0, Math.min(2, Math.trunc(factStartDepth)));
     const factAfterDepthClamped = Math.max(0, Math.min(2, Math.trunc(factAfterDepth)));
+    const repeatStartMaxLenClamped = Math.max(0, Math.min(4, Math.trunc(repeatStartMaxLen)));
+    const repeatBlockMaxLenClamped = Math.max(0, Math.min(4, Math.trunc(repeatBlockMaxLen)));
 
     const request: SolveRequest = {
       digits: digitsString,
@@ -359,6 +391,9 @@ function App() {
       fact_after_depth: factAfterDepthClamped,
       double_fact_start: doubleFactStart,
       double_fact_after: doubleFactAfter,
+      dec_start: decStart,
+      repeat_start_max_len: repeatStartMaxLenClamped,
+      repeat_block_max_len: repeatBlockMaxLenClamped,
       ops,
       keep_per_value: Math.max(1, Math.trunc(keepPerValue)),
     };
@@ -367,7 +402,7 @@ function App() {
     const started = performance.now();
     setLog((prev) => [
       ...prev,
-      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after}`,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
     ]);
 
     try {
@@ -776,8 +811,46 @@ function App() {
             />
             double factorial (x!!)
           </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={decStart}
+              onChange={(e) => setDecStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            decimal start (.digits)
+          </label>
         </div>
-        <div className="muted">More unary start ops (decimals, etc.) are planned next.</div>
+        <div className="field">
+          <label>repeating decimal max pattern length (.xxr)</label>
+          <select
+            value={repeatStartMaxLen}
+            onChange={(e) => setRepeatStartMaxLen(Number(e.target.value))}
+            disabled={isRunning}
+          >
+            <option value={0}>0 (disabled)</option>
+            <option value={1}>1 — .xr</option>
+            <option value={2}>2 — .xxr</option>
+            <option value={3}>3 — .xxxr</option>
+            <option value={4}>4 — .xxxxr</option>
+          </select>
+          <div className="hint">Example: .19r means 0.1999… (= 0.2).</div>
+        </div>
+        <div className="field">
+          <label>repeating decimal block max pattern length (.(xx)r)</label>
+          <select
+            value={repeatBlockMaxLen}
+            onChange={(e) => setRepeatBlockMaxLen(Number(e.target.value))}
+            disabled={isRunning}
+          >
+            <option value={0}>0 (disabled)</option>
+            <option value={2}>2 — .(xx)r</option>
+            <option value={3}>3 — .(xxx)r</option>
+            <option value={4}>4 — .(xxxx)r</option>
+          </select>
+          <div className="hint">Example: .(189)r means 0.189189…</div>
+        </div>
+        <div className="muted">More unary start ops (square/cube, etc.) are planned next.</div>
       </section>
 
       <section className="panel">
@@ -831,8 +904,9 @@ function App() {
       <section className="panel wide">
         <h2>Notes</h2>
         <div className="muted">
-          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary sqrt and factorial
-          are supported (exact-only), with separate depth limits for “start digits” vs “after binary”.
+          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary sqrt/factorial and
+          decimal/repeating-decimal start numbers are supported (exact-only), with separate controls for
+          “start digits” vs “after binary”.
         </div>
       </section>
     </div>

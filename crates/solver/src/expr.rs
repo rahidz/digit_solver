@@ -13,6 +13,9 @@ pub enum UnaryOp {
     Sqrt,
     Fact,
     DoubleFact,
+    Dec,
+    RepeatTail,
+    RepeatBlock,
 }
 
 impl UnaryOp {
@@ -21,14 +24,20 @@ impl UnaryOp {
             Self::Sqrt => 3,
             Self::Fact => 6,
             Self::DoubleFact => 7,
+            Self::Dec => 2,
+            Self::RepeatTail => 3,
+            Self::RepeatBlock => 3,
         }
     }
 
-    pub fn apply(self, value: Rational) -> Option<Rational> {
+    pub fn apply(self, inner: &Expr) -> Option<Rational> {
         match self {
-            Self::Sqrt => value.checked_nth_root_int(2),
-            Self::Fact => factorial(value),
-            Self::DoubleFact => double_factorial(value),
+            Self::Sqrt => inner.value.checked_nth_root_int(2),
+            Self::Fact => factorial(inner.value),
+            Self::DoubleFact => double_factorial(inner.value),
+            Self::Dec => leading_decimal(inner),
+            Self::RepeatTail => repeating_decimal_tail(inner),
+            Self::RepeatBlock => repeating_decimal_block(inner),
         }
     }
 
@@ -45,8 +54,62 @@ impl UnaryOp {
                     format!("({})!!", inner.rendered())
                 }
             },
+            Self::Dec => format!(".{}", inner.rendered()),
+            Self::RepeatTail => format!(".{}r", inner.rendered()),
+            Self::RepeatBlock => format!(".({})r", inner.rendered()),
         }
     }
+}
+
+fn leading_decimal(inner: &Expr) -> Option<Rational> {
+    let digits = inner.as_lit_text()?;
+    if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+
+    let ten_pow = pow10_i64(digits.len())?;
+    let denom = Rational::from_i64(ten_pow);
+    inner.value.checked_div(denom)
+}
+
+fn repeating_decimal_tail(inner: &Expr) -> Option<Rational> {
+    let digits = inner.as_lit_text()?;
+    if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+
+    let len = digits.len();
+    let n = inner.value.to_i64_if_integer()?;
+
+    let prefix = n / 10;
+    let last = n % 10;
+
+    let prefix_r = Rational::from_i64(prefix);
+    let last_r = Rational::from_i64(last).checked_div(Rational::from_i64(9))?;
+    let sum = prefix_r.checked_add(last_r)?;
+
+    let scale = pow10_i64(len.saturating_sub(1))?;
+    sum.checked_div(Rational::from_i64(scale))
+}
+
+fn repeating_decimal_block(inner: &Expr) -> Option<Rational> {
+    let digits = inner.as_lit_text()?;
+    if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+
+    let ten_pow = pow10_i64(digits.len())?;
+    let denom_i64 = ten_pow.checked_sub(1)?;
+    if denom_i64 == 0 {
+        return None;
+    }
+    let denom = Rational::from_i64(denom_i64);
+    inner.value.checked_div(denom)
+}
+
+fn pow10_i64(len: usize) -> Option<i64> {
+    let exp: u32 = len.try_into().ok()?;
+    10_i64.checked_pow(exp)
 }
 
 fn factorial(value: Rational) -> Option<Rational> {
