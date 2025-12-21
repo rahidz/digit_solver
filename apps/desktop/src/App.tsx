@@ -44,6 +44,9 @@ type SolveRequest = {
   repeat_block_max_len: number;
   ops: OpRequest;
   keep_per_value: number;
+  max_candidates_generated: number;
+  max_states_visited: number;
+  time_limit_ms: number;
 };
 
 type SolveLine = { n: number; expr: string | null };
@@ -116,6 +119,9 @@ const DEFAULT_DEC_START = false;
 const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
 const DEFAULT_SHOW_EXPR_COUNTS = false;
+const DEFAULT_MAX_CANDIDATES_GENERATED = 0;
+const DEFAULT_MAX_STATES_VISITED = 0;
+const DEFAULT_TIME_LIMIT_MS = 0;
 
 function digitsHyphenFromCsv(csv: string): string {
   return csv
@@ -166,6 +172,11 @@ function safeParseJson<T>(raw: string | null): T | null {
   } catch {
     return null;
   }
+}
+
+function safeInt(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.trunc(value);
 }
 
 function findNewlyFoundBest(
@@ -224,6 +235,11 @@ function App() {
   const [repeatStartMaxLen, setRepeatStartMaxLen] = useState<number>(DEFAULT_REPEAT_START_MAX_LEN);
   const [repeatBlockMaxLen, setRepeatBlockMaxLen] = useState<number>(DEFAULT_REPEAT_BLOCK_MAX_LEN);
   const [keepPerValue, setKeepPerValue] = useState<number>(6);
+  const [maxCandidatesGenerated, setMaxCandidatesGenerated] = useState<number>(
+    DEFAULT_MAX_CANDIDATES_GENERATED,
+  );
+  const [maxStatesVisited, setMaxStatesVisited] = useState<number>(DEFAULT_MAX_STATES_VISITED);
+  const [timeLimitMs, setTimeLimitMs] = useState<number>(DEFAULT_TIME_LIMIT_MS);
   const [outputPath, setOutputPath] = useState<string>(DEFAULT_OUTPUT);
   const [outputPathDirty, setOutputPathDirty] = useState<boolean>(false);
   const [showExprCounts, setShowExprCounts] = useState<boolean>(DEFAULT_SHOW_EXPR_COUNTS);
@@ -279,6 +295,9 @@ function App() {
       repeatBlockMaxLen: number;
       ops: OpRequest;
       keepPerValue: number;
+      maxCandidatesGenerated: number;
+      maxStatesVisited: number;
+      timeLimitMs: number;
       outputPath: string;
       outputPathDirty: boolean;
       showExprCounts: boolean;
@@ -325,6 +344,11 @@ function App() {
         });
       }
       if (typeof saved.keepPerValue === "number") setKeepPerValue(saved.keepPerValue);
+      if (typeof saved.maxCandidatesGenerated === "number") {
+        setMaxCandidatesGenerated(saved.maxCandidatesGenerated);
+      }
+      if (typeof saved.maxStatesVisited === "number") setMaxStatesVisited(saved.maxStatesVisited);
+      if (typeof saved.timeLimitMs === "number") setTimeLimitMs(saved.timeLimitMs);
       if (typeof saved.outputPath === "string") setOutputPath(saved.outputPath);
       if (typeof saved.outputPathDirty === "boolean") {
         setOutputPathDirty(saved.outputPathDirty);
@@ -423,6 +447,9 @@ function App() {
         repeatBlockMaxLen,
         ops,
         keepPerValue,
+        maxCandidatesGenerated,
+        maxStatesVisited,
+        timeLimitMs,
         outputPath,
         outputPathDirty,
         showExprCounts,
@@ -460,6 +487,9 @@ function App() {
     repeatBlockMaxLen,
     ops,
     keepPerValue,
+    maxCandidatesGenerated,
+    maxStatesVisited,
+    timeLimitMs,
     outputPath,
     outputPathDirty,
     showExprCounts,
@@ -510,6 +540,9 @@ function App() {
     setRepeatStartMaxLen(DEFAULT_REPEAT_START_MAX_LEN);
     setRepeatBlockMaxLen(DEFAULT_REPEAT_BLOCK_MAX_LEN);
     setKeepPerValue(6);
+    setMaxCandidatesGenerated(DEFAULT_MAX_CANDIDATES_GENERATED);
+    setMaxStatesVisited(DEFAULT_MAX_STATES_VISITED);
+    setTimeLimitMs(DEFAULT_TIME_LIMIT_MS);
     setOutputPath(DEFAULT_OUTPUT);
     setOutputPathDirty(false);
     setShowExprCounts(DEFAULT_SHOW_EXPR_COUNTS);
@@ -542,9 +575,17 @@ function App() {
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
+    lines.push(
+      `Budget: max_candidates_generated=${maxCandidatesGenerated || "(none)"}, max_states_visited=${maxStatesVisited || "(none)"}, time_limit_ms=${timeLimitMs || "(none)"}`,
+    );
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
+    lines.push(`Candidates generated: ${resp.stats.candidates_generated}`);
+    lines.push(`Candidates kept: ${resp.stats.candidates_kept}`);
+    lines.push(`States visited: ${resp.stats.states_visited}`);
+    lines.push(`Elapsed: ${resp.stats.elapsed_ms} ms`);
+    lines.push(`Stopped early: ${resp.stats.stopped_early ? "yes" : "no"}`);
     lines.push("");
     for (const r of resp.results) {
       lines.push(`${r.n} = ${r.expr ?? "?"}`);
@@ -576,9 +617,17 @@ function App() {
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
+    lines.push(
+      `Budget: max_candidates_generated=${maxCandidatesGenerated || "(none)"}, max_states_visited=${maxStatesVisited || "(none)"}, time_limit_ms=${timeLimitMs || "(none)"}`,
+    );
     lines.push(`Range: ${minTarget}..${maxTarget}`);
     lines.push(`Found: ${resp.found}`);
     lines.push(`Smallest missing: ${resp.smallest_missing ?? "(none)"}`);
+    lines.push(`Candidates generated: ${resp.stats.candidates_generated}`);
+    lines.push(`Candidates kept: ${resp.stats.candidates_kept}`);
+    lines.push(`States visited: ${resp.stats.states_visited}`);
+    lines.push(`Elapsed: ${resp.stats.elapsed_ms} ms`);
+    lines.push(`Stopped early: ${resp.stats.stopped_early ? "yes" : "no"}`);
     lines.push("");
 
     for (const r of resp.results) {
@@ -716,6 +765,10 @@ function App() {
     const factAfterDepthClamped = Math.max(0, Math.min(2, Math.trunc(factAfterDepth)));
     const repeatStartMaxLenClamped = Math.max(0, Math.min(4, Math.trunc(repeatStartMaxLen)));
     const repeatBlockMaxLenClamped = Math.max(0, Math.min(4, Math.trunc(repeatBlockMaxLen)));
+    const keepPerValueClamped = Math.max(1, safeInt(keepPerValue, 6));
+    const maxCandidatesGeneratedClamped = Math.max(0, safeInt(maxCandidatesGenerated, 0));
+    const maxStatesVisitedClamped = Math.max(0, safeInt(maxStatesVisited, 0));
+    const timeLimitMsClamped = Math.max(0, safeInt(timeLimitMs, 0));
 
     const request: SolveRequest = {
       digits: digitsString,
@@ -747,7 +800,10 @@ function App() {
       repeat_start_max_len: repeatStartMaxLenClamped,
       repeat_block_max_len: repeatBlockMaxLenClamped,
       ops,
-      keep_per_value: Math.max(1, Math.trunc(keepPerValue)),
+      keep_per_value: keepPerValueClamped,
+      max_candidates_generated: maxCandidatesGeneratedClamped,
+      max_states_visited: maxStatesVisitedClamped,
+      time_limit_ms: timeLimitMsClamped,
     };
 
     setIsRunning(true);
@@ -1228,6 +1284,38 @@ function App() {
           <div className="hint">Higher values can find shorter expressions but increase work.</div>
         </div>
 
+        <div className="row">
+          <div className="field">
+            <label>Max candidates generated (0 = none)</label>
+            <input
+              inputMode="numeric"
+              value={maxCandidatesGenerated}
+              onChange={(e) => setMaxCandidatesGenerated(Number(e.target.value))}
+              disabled={isRunning}
+            />
+          </div>
+          <div className="field">
+            <label>Max states visited (0 = none)</label>
+            <input
+              inputMode="numeric"
+              value={maxStatesVisited}
+              onChange={(e) => setMaxStatesVisited(Number(e.target.value))}
+              disabled={isRunning}
+            />
+          </div>
+        </div>
+
+        <div className="field">
+          <label>Time limit (ms) (0 = none)</label>
+          <input
+            inputMode="numeric"
+            value={timeLimitMs}
+            onChange={(e) => setTimeLimitMs(Number(e.target.value))}
+            disabled={isRunning}
+          />
+          <div className="hint">Budgets are best-effort. If they trigger, results may be incomplete.</div>
+        </div>
+
         <div className="buttons">
           <button onClick={resetDefaults} disabled={isRunning}>
             Reset to defaults
@@ -1383,9 +1471,7 @@ function App() {
           </select>
           <div className="hint">Example: .(189)r means 0.189189…</div>
         </div>
-        <div className="muted">
-          More unary start ops (subfactorial, gamma, etc.) are planned next.
-        </div>
+        <div className="muted">More unary ops are planned.</div>
       </section>
 
       <section className="panel">
@@ -1496,15 +1582,15 @@ function App() {
             gamma (gamma(n) = (n−1)!) after binary — integer-only
           </label>
         </div>
-        <div className="muted">More unary-after-binary ops (subfactorial, gamma, etc.) are planned.</div>
+        <div className="muted">More unary-after-binary ops are planned.</div>
       </section>
 
       <section className="panel wide">
         <h2>Notes</h2>
         <div className="muted">
-          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary
-          sqrt/factorial/square/cube are supported (exact-only), with separate controls for “start digits”
-          vs “after binary”. Decimal and repeating-decimal start numbers are also supported (exact-only).
+          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary ops include sqrt,
+          factorial, double factorial, square, cube, cube root, reciprocal, percent, subfactorial, gamma,
+          and decimal/repeating-decimal start numbers. Some ops are exact-only or integer-only.
         </div>
       </section>
     </div>

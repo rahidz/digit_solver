@@ -259,7 +259,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [x] `--max-states-visited`
   - [x] `--time-limit-ms`
   - [x] report `elapsed_ms` + `stopped_early` in output header
-- [ ] Expose budgets in the desktop UI (Settings tab)
+- [x] Expose budgets in the desktop UI (Settings tab)
 - [x] Per-target cap for all-solutions
 - [ ] Improve deduplication:
   - [ ] canonical forms for commutative/associative ops

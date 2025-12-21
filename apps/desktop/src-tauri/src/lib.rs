@@ -45,6 +45,9 @@ struct SolveRequest {
     repeat_block_max_len: u8,
     ops: OpRequest,
     keep_per_value: usize,
+    max_candidates_generated: u64,
+    max_states_visited: u64,
+    time_limit_ms: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -149,9 +152,10 @@ fn build_config(request: &SolveRequest) -> Result<digit_solver::SolveConfig, Str
         max_expr_cost: None,
         max_render_len: None,
         max_total_exprs_per_state: None,
-        max_candidates_generated: None,
-        max_states_visited: None,
-        time_limit_ms: None,
+        max_candidates_generated: (request.max_candidates_generated > 0)
+            .then_some(request.max_candidates_generated),
+        max_states_visited: (request.max_states_visited > 0).then_some(request.max_states_visited),
+        time_limit_ms: (request.time_limit_ms > 0).then_some(request.time_limit_ms),
         max_abs_numer: 1_000_000_000,
         max_abs_denom: 1_000_000_000,
     })
