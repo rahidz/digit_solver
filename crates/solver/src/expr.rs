@@ -13,6 +13,7 @@ pub enum UnaryOp {
     Sqrt,
     Fact,
     DoubleFact,
+    Sqr,
     Dec,
     RepeatTail,
     RepeatBlock,
@@ -24,6 +25,7 @@ impl UnaryOp {
             Self::Sqrt => 3,
             Self::Fact => 6,
             Self::DoubleFact => 7,
+            Self::Sqr => 3,
             Self::Dec => 2,
             Self::RepeatTail => 3,
             Self::RepeatBlock => 3,
@@ -35,6 +37,7 @@ impl UnaryOp {
             Self::Sqrt => inner.value.checked_nth_root_int(2),
             Self::Fact => factorial(inner.value),
             Self::DoubleFact => double_factorial(inner.value),
+            Self::Sqr => inner.value.checked_mul(inner.value),
             Self::Dec => leading_decimal(inner),
             Self::RepeatTail => repeating_decimal_tail(inner),
             Self::RepeatBlock => repeating_decimal_block(inner),
@@ -54,6 +57,7 @@ impl UnaryOp {
                     format!("({})!!", inner.rendered())
                 }
             },
+            Self::Sqr => format!("sqr({})", inner.rendered()),
             Self::Dec => format!(".{}", inner.rendered()),
             Self::RepeatTail => format!(".{}r", inner.rendered()),
             Self::RepeatBlock => format!(".({})r", inner.rendered()),

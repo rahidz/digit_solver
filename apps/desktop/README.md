@@ -25,5 +25,5 @@ If `npm run tauri dev` fails with missing dependency errors, install the prerequ
 ## What’s implemented (MVP)
 
 - Solve tab: digits + range → run solver → show results table
-- Settings tab: basic operation toggles, unary sqrt/factorial/decimal controls, concatenation, order (Volgorde), and K-per-value
+- Settings tab: basic operation toggles, unary sqrt/factorial/square/decimal controls, concatenation, order (Volgorde), and K-per-value
 - Save output to a text file (path entered manually)

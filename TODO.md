@@ -235,8 +235,8 @@ Based on examples like `.1r`, `.19r`, `.(189)r`, and `.8`:
 
 Implement these only after the solver is stable and scoring is well-defined:
 
-- [ ] Square `sqr(x)` (Telraam uses `kw(x)` in Dutch output)
-  - [ ] print as `x²` (UI) and `sqr(x)` (file/CLI)
+- [x] Square `sqr(x)` (Telraam uses `kw(x)` in Dutch output)
+  - [x] print as `sqr(x)` (file/CLI/UI for now; `x²` could be a future rendering option)
 - [ ] Cube `cube(x)` and cube root
 - [ ] Reciprocal `recip(x)` (print as `1/x` or `x⁻¹` without introducing digit chars)
 - [ ] Percent `pct(x)` (print as `x%` and treat as `x/100`)

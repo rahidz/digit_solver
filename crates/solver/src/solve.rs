@@ -143,6 +143,12 @@ pub struct SolveConfig {
     /// Enable `x!!` (double factorial) applied after binary ops.
     pub double_fact_after: bool,
 
+    /// Enable `sqr(x)` (square) applied to digit literals / concatenations.
+    pub sqr_start: bool,
+
+    /// Enable `sqr(x)` (square) applied after binary ops.
+    pub sqr_after: bool,
+
     /// Enable decimal literals formed from digit sequences, printed like `.8` or `.19`.
     ///
     /// Semantics: for digit string `d1d2..dk`, `.d1d2..dk = (d1d2..dk) / 10^k`.
@@ -198,6 +204,8 @@ impl SolveConfig {
             fact_after_depth: 0,
             double_fact_start: false,
             double_fact_after: false,
+            sqr_start: false,
+            sqr_after: false,
             dec_start: false,
             repeat_start_max_len: 0,
             repeat_block_max_len: 0,
@@ -370,14 +378,17 @@ fn seed_literals_for_mask(
         insert_expr(config, out, lit.clone(), stats);
         emit_unary_start(config, lit.clone(), out, stats);
 
-        if config.dec_start && let Some(dec_value) = UnaryOp::Dec.apply(&lit) {
+        if config.dec_start
+            && let Some(dec_value) = UnaryOp::Dec.apply(&lit)
+        {
             let dec = Expr::unary(UnaryOp::Dec, lit.clone(), dec_value, ExprOrigin::Start);
             stats.candidates_generated += 1;
             insert_expr(config, out, dec.clone(), stats);
             emit_unary_start(config, dec, out, stats);
         }
 
-        if config.repeat_start_max_len >= 1 && let Some(rep_value) = UnaryOp::RepeatTail.apply(&lit)
+        if config.repeat_start_max_len >= 1
+            && let Some(rep_value) = UnaryOp::RepeatTail.apply(&lit)
         {
             let rep = Expr::unary(UnaryOp::RepeatTail, lit, rep_value, ExprOrigin::Start);
             stats.candidates_generated += 1;
@@ -457,14 +468,17 @@ fn seed_literals_for_interval(
         insert_expr(config, out, lit.clone(), stats);
         emit_unary_start(config, lit.clone(), out, stats);
 
-        if config.dec_start && let Some(dec_value) = UnaryOp::Dec.apply(&lit) {
+        if config.dec_start
+            && let Some(dec_value) = UnaryOp::Dec.apply(&lit)
+        {
             let dec = Expr::unary(UnaryOp::Dec, lit.clone(), dec_value, ExprOrigin::Start);
             stats.candidates_generated += 1;
             insert_expr(config, out, dec.clone(), stats);
             emit_unary_start(config, dec, out, stats);
         }
 
-        if config.repeat_start_max_len >= 1 && let Some(rep_value) = UnaryOp::RepeatTail.apply(&lit)
+        if config.repeat_start_max_len >= 1
+            && let Some(rep_value) = UnaryOp::RepeatTail.apply(&lit)
         {
             let rep = Expr::unary(UnaryOp::RepeatTail, lit, rep_value, ExprOrigin::Start);
             stats.candidates_generated += 1;
@@ -618,6 +632,15 @@ fn emit_unary_start(
     );
     emit_unary_chain(
         config,
+        base.clone(),
+        UnaryOp::Sqr,
+        if config.sqr_start { 1 } else { 0 },
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
         base,
         UnaryOp::DoubleFact,
         if config.double_fact_start { 1 } else { 0 },
@@ -647,6 +670,15 @@ fn emit_unary_after_binary(
         base.clone(),
         UnaryOp::Fact,
         config.fact_after_depth,
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Sqr,
+        if config.sqr_after { 1 } else { 0 },
         ExprOrigin::AfterBinary,
         out,
         stats,
