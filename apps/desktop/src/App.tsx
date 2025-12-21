@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./App.css";
 
@@ -54,6 +55,14 @@ type SolveAllResponse = {
   found: number;
   smallest_missing: number | null;
   stats: StatsResponse;
+};
+
+type SolveBestProgressPayload = {
+  run_id: number;
+  cost_limit: number;
+  done: boolean;
+  cancelled: boolean;
+  response: SolveResponse;
 };
 
 type Tab = "solve" | "settings";
@@ -170,6 +179,8 @@ function App() {
   const [responseBest, setResponseBest] = useState<SolveResponse | null>(null);
   const [responseAll, setResponseAll] = useState<SolveAllResponse | null>(null);
   const [selectedN, setSelectedN] = useState<number | null>(null);
+  const bestRunIdRef = useRef<number>(0);
+  const [cancelRequested, setCancelRequested] = useState<boolean>(false);
 
   const digitsString = useMemo(() => {
     const cleaned = digits.map((d) => d.trim()).filter((d) => d.length > 0);
@@ -241,6 +252,45 @@ function App() {
         setOutputPathDirty(true);
       }
     }
+  }, []);
+
+  useEffect(() => {
+    let unlistenProgress: (() => void) | null = null;
+    let unlistenDone: (() => void) | null = null;
+
+    (async () => {
+      unlistenProgress = await listen<SolveBestProgressPayload>(
+        "solve_best_progress",
+        (event) => {
+          if (event.payload.run_id !== bestRunIdRef.current) return;
+          setResponseBest(event.payload.response);
+
+          setLog((prev) => [
+            ...prev,
+            `Progress: cost<=${event.payload.cost_limit} found=${event.payload.response.found}`,
+          ]);
+        },
+      );
+
+      unlistenDone = await listen<SolveBestProgressPayload>("solve_best_done", (event) => {
+        if (event.payload.run_id !== bestRunIdRef.current) return;
+        setResponseBest(event.payload.response);
+        setIsRunning(false);
+        setCancelRequested(false);
+
+        setLog((prev) => [
+          ...prev,
+          event.payload.cancelled
+            ? `Solve cancelled. Found=${event.payload.response.found}.`
+            : `Solve finished. Found=${event.payload.response.found}.`,
+        ]);
+      });
+    })();
+
+    return () => {
+      if (unlistenProgress) unlistenProgress();
+      if (unlistenDone) unlistenDone();
+    };
   }, []);
 
   useEffect(() => {
@@ -470,6 +520,24 @@ function App() {
     }
   }
 
+  async function cancelSolve() {
+    if (!isRunning || mode !== "best") return;
+
+    const run_id = bestRunIdRef.current;
+    if (!run_id) return;
+
+    setCancelRequested(true);
+    setLog((prev) => [...prev, "Cancel requested…"]);
+    try {
+      await invoke("cancel_solve_best", { run_id });
+    } catch (e) {
+      const msg = typeof e === "string" ? e : JSON.stringify(e);
+      setError(msg);
+      setLog((prev) => [...prev, `Cancel failed: ${msg}`]);
+      setCancelRequested(false);
+    }
+  }
+
   async function runSolve() {
     setError(null);
     setSelectedN(null);
@@ -562,17 +630,27 @@ function App() {
       `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
     ]);
 
-    try {
-      const resp =
-        mode === "best"
-          ? await invoke<SolveResponse>("solve_best", { request })
-          : await invoke<SolveAllResponse>("solve_all", { request });
-      const ms = Math.round(performance.now() - started);
-      if (mode === "best") {
-        setResponseBest(resp as SolveResponse);
-      } else {
-        setResponseAll(resp as SolveAllResponse);
+    if (mode === "best") {
+      const run_id = bestRunIdRef.current + 1;
+      bestRunIdRef.current = run_id;
+      setCancelRequested(false);
+
+      try {
+        await invoke("start_solve_best_progressive", { run_id, request });
+        setLog((prev) => [...prev, `Progressive search started (run_id=${run_id}).`]);
+      } catch (e) {
+        const msg = typeof e === "string" ? e : JSON.stringify(e);
+        setError(msg);
+        setLog((prev) => [...prev, `Solve failed: ${msg}`]);
+        setIsRunning(false);
       }
+      return;
+    }
+
+    try {
+      const resp = await invoke<SolveAllResponse>("solve_all", { request });
+      const ms = Math.round(performance.now() - started);
+      setResponseAll(resp);
       setLog((prev) => [...prev, `Solve finished in ${ms} ms. Found=${resp.found}.`]);
     } catch (e) {
       const msg = typeof e === "string" ? e : JSON.stringify(e);
@@ -664,6 +742,12 @@ function App() {
         <div className="buttons">
           <button onClick={runSolve} disabled={isRunning}>
             {isRunning ? "Running…" : "Start"}
+          </button>
+          <button
+            onClick={cancelSolve}
+            disabled={!isRunning || mode !== "best" || cancelRequested}
+          >
+            {cancelRequested ? "Canceling…" : "Cancel"}
           </button>
           <button
             onClick={() => {

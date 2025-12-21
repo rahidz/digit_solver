@@ -11,7 +11,7 @@ The project has a working solver, CLI, and a basic desktop UI:
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
 - Unary ops: `sqrt(x)`, `sqr(x)`, `cube(x)`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
-- Desktop UI: Solve + Settings tabs, settings persistence, save-to-file
+- Desktop UI: Solve + Settings tabs, cancel + preview, settings persistence, save-to-file
 
 See `TODO.md` for what’s next (more unary ops like cube root/reciprocal/percent, cancellation/preview, performance work, releases).
 

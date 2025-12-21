@@ -24,6 +24,6 @@ If `npm run tauri dev` fails with missing dependency errors, install the prerequ
 
 ## What’s implemented (MVP)
 
-- Solve tab: digits + range → run solver → show results table
+- Solve tab: digits + range → run solver (best mode streams progress + supports cancel) → show results table
 - Settings tab: basic operation toggles, unary sqrt/factorial/square/cube/decimal controls, concatenation, order (Volgorde), and K-per-value
 - Save / preview output to a text file (defaults to `digits#run.txt` and `digits#PRErun.txt`)

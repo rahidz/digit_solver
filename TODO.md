@@ -105,7 +105,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
   - [x] run mode: best-only vs all-solutions (bounded; MVP)
 - [ ] Buttons:
   - [x] `Start`
-  - [ ] `Cancel` (stop computation gracefully; keep partial results)
+  - [x] `Cancel` (stop computation gracefully; keep partial results)
   - [x] `Preview` (write a partial output file, like Telraam)
   - [x] `Close`
   - [x] `Clear`
@@ -134,11 +134,11 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
 
 ### 2.3 Background compute + cancellation
 
-- [ ] Run solver on a background thread/task (UI stays responsive)
-- [ ] Support cancellation token:
-  - [ ] stop work quickly
-  - [ ] keep best-so-far results
-- [ ] Preview writes a file at any point (0–100% progress)
+- [x] Run solver on a background thread/task (UI stays responsive)
+- [x] Support cancellation token:
+  - [x] stop work quickly
+  - [x] keep best-so-far results
+- [x] Preview writes a file at any point (0–100% progress)
 
 ---
 
