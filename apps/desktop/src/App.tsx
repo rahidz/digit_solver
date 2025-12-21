@@ -29,6 +29,12 @@ type SolveRequest = {
   sqr_after: boolean;
   cube_start: boolean;
   cube_after: boolean;
+  cbrt_start: boolean;
+  cbrt_after: boolean;
+  inv_start: boolean;
+  inv_after: boolean;
+  pct_start: boolean;
+  pct_after: boolean;
   dec_start: boolean;
   repeat_start_max_len: number;
   repeat_block_max_len: number;
@@ -90,6 +96,12 @@ const DEFAULT_SQR_START = false;
 const DEFAULT_SQR_AFTER = false;
 const DEFAULT_CUBE_START = false;
 const DEFAULT_CUBE_AFTER = false;
+const DEFAULT_CBRT_START = false;
+const DEFAULT_CBRT_AFTER = false;
+const DEFAULT_INV_START = false;
+const DEFAULT_INV_AFTER = false;
+const DEFAULT_PCT_START = false;
+const DEFAULT_PCT_AFTER = false;
 const DEFAULT_DEC_START = false;
 const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
@@ -188,6 +200,12 @@ function App() {
   const [sqrAfter, setSqrAfter] = useState<boolean>(DEFAULT_SQR_AFTER);
   const [cubeStart, setCubeStart] = useState<boolean>(DEFAULT_CUBE_START);
   const [cubeAfter, setCubeAfter] = useState<boolean>(DEFAULT_CUBE_AFTER);
+  const [cbrtStart, setCbrtStart] = useState<boolean>(DEFAULT_CBRT_START);
+  const [cbrtAfter, setCbrtAfter] = useState<boolean>(DEFAULT_CBRT_AFTER);
+  const [invStart, setInvStart] = useState<boolean>(DEFAULT_INV_START);
+  const [invAfter, setInvAfter] = useState<boolean>(DEFAULT_INV_AFTER);
+  const [pctStart, setPctStart] = useState<boolean>(DEFAULT_PCT_START);
+  const [pctAfter, setPctAfter] = useState<boolean>(DEFAULT_PCT_AFTER);
   const [decStart, setDecStart] = useState<boolean>(DEFAULT_DEC_START);
   const [repeatStartMaxLen, setRepeatStartMaxLen] = useState<number>(DEFAULT_REPEAT_START_MAX_LEN);
   const [repeatBlockMaxLen, setRepeatBlockMaxLen] = useState<number>(DEFAULT_REPEAT_BLOCK_MAX_LEN);
@@ -232,6 +250,12 @@ function App() {
       sqrAfter: boolean;
       cubeStart: boolean;
       cubeAfter: boolean;
+      cbrtStart: boolean;
+      cbrtAfter: boolean;
+      invStart: boolean;
+      invAfter: boolean;
+      pctStart: boolean;
+      pctAfter: boolean;
       decStart: boolean;
       repeatStartMaxLen: number;
       repeatBlockMaxLen: number;
@@ -259,6 +283,12 @@ function App() {
       if (typeof saved.sqrAfter === "boolean") setSqrAfter(saved.sqrAfter);
       if (typeof saved.cubeStart === "boolean") setCubeStart(saved.cubeStart);
       if (typeof saved.cubeAfter === "boolean") setCubeAfter(saved.cubeAfter);
+      if (typeof saved.cbrtStart === "boolean") setCbrtStart(saved.cbrtStart);
+      if (typeof saved.cbrtAfter === "boolean") setCbrtAfter(saved.cbrtAfter);
+      if (typeof saved.invStart === "boolean") setInvStart(saved.invStart);
+      if (typeof saved.invAfter === "boolean") setInvAfter(saved.invAfter);
+      if (typeof saved.pctStart === "boolean") setPctStart(saved.pctStart);
+      if (typeof saved.pctAfter === "boolean") setPctAfter(saved.pctAfter);
       if (typeof saved.decStart === "boolean") setDecStart(saved.decStart);
       if (typeof saved.repeatStartMaxLen === "number") setRepeatStartMaxLen(saved.repeatStartMaxLen);
       if (typeof saved.repeatBlockMaxLen === "number") setRepeatBlockMaxLen(saved.repeatBlockMaxLen);
@@ -356,6 +386,12 @@ function App() {
         sqrAfter,
         cubeStart,
         cubeAfter,
+        cbrtStart,
+        cbrtAfter,
+        invStart,
+        invAfter,
+        pctStart,
+        pctAfter,
         decStart,
         repeatStartMaxLen,
         repeatBlockMaxLen,
@@ -383,6 +419,12 @@ function App() {
     sqrAfter,
     cubeStart,
     cubeAfter,
+    cbrtStart,
+    cbrtAfter,
+    invStart,
+    invAfter,
+    pctStart,
+    pctAfter,
     decStart,
     repeatStartMaxLen,
     repeatBlockMaxLen,
@@ -424,6 +466,12 @@ function App() {
     setSqrAfter(DEFAULT_SQR_AFTER);
     setCubeStart(DEFAULT_CUBE_START);
     setCubeAfter(DEFAULT_CUBE_AFTER);
+    setCbrtStart(DEFAULT_CBRT_START);
+    setCbrtAfter(DEFAULT_CBRT_AFTER);
+    setInvStart(DEFAULT_INV_START);
+    setInvAfter(DEFAULT_INV_AFTER);
+    setPctStart(DEFAULT_PCT_START);
+    setPctAfter(DEFAULT_PCT_AFTER);
     setDecStart(DEFAULT_DEC_START);
     setRepeatStartMaxLen(DEFAULT_REPEAT_START_MAX_LEN);
     setRepeatBlockMaxLen(DEFAULT_REPEAT_BLOCK_MAX_LEN);
@@ -452,6 +500,9 @@ function App() {
     lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
     lines.push(`Unary square: start=${sqrStart}, after=${sqrAfter}`);
     lines.push(`Unary cube: start=${cubeStart}, after=${cubeAfter}`);
+    lines.push(`Unary cube root: start=${cbrtStart}, after=${cbrtAfter}`);
+    lines.push(`Unary inv: start=${invStart}, after=${invAfter}`);
+    lines.push(`Unary percent: start=${pctStart}, after=${pctAfter}`);
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
@@ -481,6 +532,9 @@ function App() {
     lines.push(`Unary double factorial: start=${doubleFactStart}, after=${doubleFactAfter}`);
     lines.push(`Unary square: start=${sqrStart}, after=${sqrAfter}`);
     lines.push(`Unary cube: start=${cubeStart}, after=${cubeAfter}`);
+    lines.push(`Unary cube root: start=${cbrtStart}, after=${cbrtAfter}`);
+    lines.push(`Unary inv: start=${invStart}, after=${invAfter}`);
+    lines.push(`Unary percent: start=${pctStart}, after=${pctAfter}`);
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
@@ -641,6 +695,12 @@ function App() {
       sqr_after: sqrAfter,
       cube_start: cubeStart,
       cube_after: cubeAfter,
+      cbrt_start: cbrtStart,
+      cbrt_after: cbrtAfter,
+      inv_start: invStart,
+      inv_after: invAfter,
+      pct_start: pctStart,
+      pct_after: pctAfter,
       dec_start: decStart,
       repeat_start_max_len: repeatStartMaxLenClamped,
       repeat_block_max_len: repeatBlockMaxLenClamped,
@@ -682,7 +742,7 @@ function App() {
 
     setLog((prev) => [
       ...prev,
-      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} cbrt_start=${request.cbrt_start} cbrt_after=${request.cbrt_after} inv_start=${request.inv_start} inv_after=${request.inv_after} pct_start=${request.pct_start} pct_after=${request.pct_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
     ]);
 
     if (mode === "best") {
@@ -1180,6 +1240,33 @@ function App() {
           <label className="check">
             <input
               type="checkbox"
+              checked={cbrtStart}
+              onChange={(e) => setCbrtStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            cube root (cbrt(x)) — exact only
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={invStart}
+              onChange={(e) => setInvStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            reciprocal (inv(x))
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={pctStart}
+              onChange={(e) => setPctStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            percent (x%)
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
               checked={decStart}
               onChange={(e) => setDecStart(e.target.checked)}
               disabled={isRunning}
@@ -1217,7 +1304,7 @@ function App() {
           <div className="hint">Example: .(189)r means 0.189189…</div>
         </div>
         <div className="muted">
-          More unary start ops (reciprocal, percent, etc.) are planned next.
+          More unary start ops (subfactorial, gamma, etc.) are planned next.
         </div>
       </section>
 
@@ -1283,8 +1370,35 @@ function App() {
             />
             cube (cube(x)) after binary
           </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={cbrtAfter}
+              onChange={(e) => setCbrtAfter(e.target.checked)}
+              disabled={isRunning}
+            />
+            cube root (cbrt(x)) after binary — exact only
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={invAfter}
+              onChange={(e) => setInvAfter(e.target.checked)}
+              disabled={isRunning}
+            />
+            reciprocal (inv(x)) after binary
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={pctAfter}
+              onChange={(e) => setPctAfter(e.target.checked)}
+              disabled={isRunning}
+            />
+            percent (x%) after binary
+          </label>
         </div>
-        <div className="muted">More unary-after-binary ops (reciprocal, percent, etc.) are planned.</div>
+        <div className="muted">More unary-after-binary ops (subfactorial, gamma, etc.) are planned.</div>
       </section>
 
       <section className="panel wide">

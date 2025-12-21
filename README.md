@@ -10,7 +10,7 @@ The project has a working solver, CLI, and a basic desktop UI:
 
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
-- Unary ops: `sqrt(x)`, `sqr(x)`, `cube(x)`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
+- Unary ops: `sqrt(x)`, `cbrt(x)`, `sqr(x)`, `cube(x)`, `inv(x)`, `x%`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
 - Desktop UI: Solve + Settings tabs, cancel + preview, status panel (found/smallest missing/last found), optional expression-count instrumentation, settings persistence, save-to-file
 
 See `TODO.md` for what’s next (more unary ops like cube root/reciprocal/percent, cancellation/preview, performance work, releases).
@@ -92,6 +92,19 @@ cargo run -p telraam-cli -- --digits 1,2,3,4 --min 0 --max 200 --cube-start true
 
 # Apply cube(x) after binary ops
 cargo run -p telraam-cli -- --digits 1,2,3,4 --min 0 --max 200 --cube-after true
+```
+
+Enable cube root / reciprocal / percent:
+
+```bash
+# Cube root (exact-only)
+cargo run -p telraam-cli -- --digits 3,4,3 --min 0 --max 50 --cbrt-start true
+
+# Reciprocal (exact-only inverse)
+cargo run -p telraam-cli -- --digits 3,3,3 --min 0 --max 50 --inv-start true
+
+# Percent (x% = x/100)
+cargo run -p telraam-cli -- --digits 5,0,2 --min 0 --max 50 --pct-start true
 ```
 
 Enable decimals / repeating decimals:

@@ -103,13 +103,13 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
   - [x] digit entry (3–4 fields + validation)
   - [x] range `From` / `To` (default `0..200`)
   - [x] run mode: best-only vs all-solutions (bounded; MVP)
-- [ ] Buttons:
+- [x] Buttons:
   - [x] `Start`
   - [x] `Cancel` (stop computation gracefully; keep partial results)
   - [x] `Preview` (write a partial output file, like Telraam)
   - [x] `Close`
   - [x] `Clear`
-- [ ] Status widgets (match intent of Telraam):
+- [x] Status widgets (match intent of Telraam):
   - [x] running log panel
   - [x] “Smallest missing” integer (like **Kleinste Niet Gev.**)
   - [x] “Count found” (like **Aantal Gevonden**)
@@ -124,7 +124,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
   - [x] enable/disable
   - [x] “first/last” enumeration order (placeholder; not implemented)
 - [x] “Order” toggle (**Volgorde**) for digit order rule
-- [ ] Advanced ops sections present:
+- [x] Advanced ops sections present:
   - [x] unary-on-start-digits group (sqrt + factorial + double factorial)
   - [x] unary-after-binary group (sqrt + factorial + double factorial)
   - [x] “Show expression count” instrumentation checkbox (like **Toon Aantal Expressies**)
@@ -238,9 +238,9 @@ Implement these only after the solver is stable and scoring is well-defined:
 - [x] Square `sqr(x)` (Telraam uses `kw(x)` in Dutch output)
   - [x] print as `sqr(x)` (file/CLI/UI for now; `x²` could be a future rendering option)
 - [x] Cube `cube(x)`
-- [ ] Cube root `cbrt(x)` (exact-only, like `sqrt` / `root`)
-- [ ] Reciprocal `recip(x)` (print as `1/x` or `x⁻¹` without introducing digit chars)
-- [ ] Percent `pct(x)` (print as `x%` and treat as `x/100`)
+- [x] Cube root `cbrt(x)` (exact-only, like `sqrt` / `root`)
+- [x] Reciprocal `inv(x)` (print as `inv(x)`; avoid `1/x` in output)
+- [x] Percent `x%` (treat as `x/100`, but do not print `/100`)
 - [ ] Subfactorial `!n` (derangements):
   - [ ] define and implement integer-only domain
 - [ ] Gamma `Γ(x)`:

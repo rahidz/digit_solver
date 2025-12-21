@@ -84,6 +84,10 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
     - depth 1: `sqrt(x)`
     - depth 2: `sqrt(sqrt(x))`
     - depth 3: `sqrt(sqrt(sqrt(x)))`
+- `cbrt(x)` (cube root)
+  - **exact-only:** applied only when `x` is an exact rational perfect cube
+  - negative `x` is allowed (`cbrt(-8) = -2`)
+  - enabled via booleans (depth 1 only): `cbrt_start`, `cbrt_after`
 - `x!` (factorial)
   - domain: **non-negative integers only**
   - hard cap: `x <= 20` (prevents runaway / overflow)
@@ -95,6 +99,15 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
   - hard cap: `x <= 20`
   - definition: `n!! = n·(n-2)·(n-4)…`, with `0!! = 1` and `1!! = 1`
   - note: `x!!` is **not** the same as “factorial twice” (Fac(Fac)); we treat these as separate operations
+- `inv(x)` (reciprocal / 1/x)
+  - domain: any non-zero rational
+  - definition: `inv(x) = 1/x` (exact reciprocal)
+  - enabled via booleans (depth 1 only): `inv_start`, `inv_after`
+- Percent `%`
+  - domain: any rational
+  - definition: `x% = x/100` (exact)
+  - rendering: `x%` (do not print `/100` in output)
+  - enabled via booleans (depth 1 only): `pct_start`, `pct_after`
 - `sqr(x)` (square)
   - domain: any rational
   - definition: `sqr(x) = x·x` (exact rational multiplication)
@@ -150,8 +163,11 @@ Current default weights:
 - `^`: 4
 - `root`: 5
 - `sqrt`: 3
+- `cbrt`: 4
 - `sqr`: 3
 - `cube`: 4
+- `inv`: 3
+- `%` (percent): 4
 - `!` (factorial): 6
 - `!!` (double factorial): 7
 - `dec` (leading decimal point): 2

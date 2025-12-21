@@ -155,6 +155,26 @@ pub struct SolveConfig {
     /// Enable `cube(x)` applied after binary ops.
     pub cube_after: bool,
 
+    /// Enable `cbrt(x)` (cube root) applied to digit literals / concatenations.
+    ///
+    /// Exact-only: applied only when the value is an exact rational perfect cube.
+    pub cbrt_start: bool,
+
+    /// Enable `cbrt(x)` (cube root) applied after binary ops.
+    pub cbrt_after: bool,
+
+    /// Enable `inv(x)` (reciprocal / 1/x) applied to digit literals / concatenations.
+    pub inv_start: bool,
+
+    /// Enable `inv(x)` (reciprocal / 1/x) applied after binary ops.
+    pub inv_after: bool,
+
+    /// Enable percent `%` (divide by 100) applied to digit literals / concatenations.
+    pub pct_start: bool,
+
+    /// Enable percent `%` (divide by 100) applied after binary ops.
+    pub pct_after: bool,
+
     /// Enable decimal literals formed from digit sequences, printed like `.8` or `.19`.
     ///
     /// Semantics: for digit string `d1d2..dk`, `.d1d2..dk = (d1d2..dk) / 10^k`.
@@ -214,6 +234,12 @@ impl SolveConfig {
             sqr_after: false,
             cube_start: false,
             cube_after: false,
+            cbrt_start: false,
+            cbrt_after: false,
+            inv_start: false,
+            inv_after: false,
+            pct_start: false,
+            pct_after: false,
             dec_start: false,
             repeat_start_max_len: 0,
             repeat_block_max_len: 0,
@@ -658,6 +684,33 @@ fn emit_unary_start(
     );
     emit_unary_chain(
         config,
+        base.clone(),
+        UnaryOp::Cbrt,
+        if config.cbrt_start { 1 } else { 0 },
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Inv,
+        if config.inv_start { 1 } else { 0 },
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Pct,
+        if config.pct_start { 1 } else { 0 },
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
         base,
         UnaryOp::DoubleFact,
         if config.double_fact_start { 1 } else { 0 },
@@ -705,6 +758,33 @@ fn emit_unary_after_binary(
         base.clone(),
         UnaryOp::Cube,
         if config.cube_after { 1 } else { 0 },
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Cbrt,
+        if config.cbrt_after { 1 } else { 0 },
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Inv,
+        if config.inv_after { 1 } else { 0 },
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Pct,
+        if config.pct_after { 1 } else { 0 },
         ExprOrigin::AfterBinary,
         out,
         stats,

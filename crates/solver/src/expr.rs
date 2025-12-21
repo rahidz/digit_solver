@@ -11,8 +11,11 @@ pub enum ExprOrigin {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnaryOp {
     Sqrt,
+    Cbrt,
     Fact,
     DoubleFact,
+    Inv,
+    Pct,
     Sqr,
     Cube,
     Dec,
@@ -24,8 +27,11 @@ impl UnaryOp {
     pub fn op_cost(self) -> i32 {
         match self {
             Self::Sqrt => 3,
+            Self::Cbrt => 4,
             Self::Fact => 6,
             Self::DoubleFact => 7,
+            Self::Inv => 3,
+            Self::Pct => 4,
             Self::Sqr => 3,
             Self::Cube => 4,
             Self::Dec => 2,
@@ -37,8 +43,11 @@ impl UnaryOp {
     pub fn apply(self, inner: &Expr) -> Option<Rational> {
         match self {
             Self::Sqrt => inner.value.checked_nth_root_int(2),
+            Self::Cbrt => inner.value.checked_nth_root_int(3),
             Self::Fact => factorial(inner.value),
             Self::DoubleFact => double_factorial(inner.value),
+            Self::Inv => inner.value.checked_pow_int(-1),
+            Self::Pct => inner.value.checked_div(Rational::from_i64(100)),
             Self::Sqr => inner.value.checked_mul(inner.value),
             Self::Cube => inner.value.checked_pow_int(3),
             Self::Dec => leading_decimal(inner),
@@ -50,6 +59,7 @@ impl UnaryOp {
     pub fn render(self, inner: &Expr) -> String {
         match self {
             Self::Sqrt => format!("sqrt({})", inner.rendered()),
+            Self::Cbrt => format!("cbrt({})", inner.rendered()),
             Self::Fact => match &inner.kind {
                 ExprKind::Lit { .. } => format!("{}!", inner.rendered()),
                 ExprKind::Unary { .. } | ExprKind::Bin { .. } => format!("({})!", inner.rendered()),
@@ -59,6 +69,11 @@ impl UnaryOp {
                 ExprKind::Unary { .. } | ExprKind::Bin { .. } => {
                     format!("({})!!", inner.rendered())
                 }
+            },
+            Self::Inv => format!("inv({})", inner.rendered()),
+            Self::Pct => match &inner.kind {
+                ExprKind::Lit { .. } => format!("{}%", inner.rendered()),
+                ExprKind::Unary { .. } | ExprKind::Bin { .. } => format!("({})%", inner.rendered()),
             },
             Self::Sqr => format!("sqr({})", inner.rendered()),
             Self::Cube => format!("cube({})", inner.rendered()),

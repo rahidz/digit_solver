@@ -134,6 +134,30 @@ struct Cli {
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     cube_after: bool,
 
+    /// Enable cube root `cbrt(x)` on digit literals / concatenations (exact-only)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    cbrt_start: bool,
+
+    /// Enable cube root `cbrt(x)` after binary ops (exact-only)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    cbrt_after: bool,
+
+    /// Enable reciprocal `inv(x)` (1/x) on digit literals / concatenations
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    inv_start: bool,
+
+    /// Enable reciprocal `inv(x)` (1/x) after binary ops
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    inv_after: bool,
+
+    /// Enable percent `x%` on digit literals / concatenations (divide by 100)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    pct_start: bool,
+
+    /// Enable percent `x%` after binary ops (divide by 100)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    pct_after: bool,
+
     /// Enable decimal start numbers like `.8` or `.19`
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     dec_start: bool,
@@ -212,6 +236,12 @@ fn main() {
         sqr_after: cli.sqr_after,
         cube_start: cli.cube_start,
         cube_after: cli.cube_after,
+        cbrt_start: cli.cbrt_start,
+        cbrt_after: cli.cbrt_after,
+        inv_start: cli.inv_start,
+        inv_after: cli.inv_after,
+        pct_start: cli.pct_start,
+        pct_after: cli.pct_after,
         dec_start: cli.dec_start,
         repeat_start_max_len: cli.repeat_start_max_len,
         repeat_block_max_len: cli.repeat_block_max_len,
@@ -429,6 +459,18 @@ fn render_text_report_best(
         config.cube_start, config.cube_after
     ));
     out.push_str(&format!(
+        "Unary cube root: start={}, after={}\n",
+        config.cbrt_start, config.cbrt_after
+    ));
+    out.push_str(&format!(
+        "Unary inv: start={}, after={}\n",
+        config.inv_start, config.inv_after
+    ));
+    out.push_str(&format!(
+        "Unary percent: start={}, after={}\n",
+        config.pct_start, config.pct_after
+    ));
+    out.push_str(&format!(
         "Decimal start: {}\n",
         if config.dec_start { "yes" } else { "no" }
     ));
@@ -538,6 +580,18 @@ fn render_text_report_all(
     out.push_str(&format!(
         "Unary cube: start={}, after={}\n",
         config.cube_start, config.cube_after
+    ));
+    out.push_str(&format!(
+        "Unary cube root: start={}, after={}\n",
+        config.cbrt_start, config.cbrt_after
+    ));
+    out.push_str(&format!(
+        "Unary inv: start={}, after={}\n",
+        config.inv_start, config.inv_after
+    ));
+    out.push_str(&format!(
+        "Unary percent: start={}, after={}\n",
+        config.pct_start, config.pct_after
     ));
     out.push_str(&format!(
         "Decimal start: {}\n",
