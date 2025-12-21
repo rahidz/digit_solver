@@ -8,6 +8,8 @@ pub enum BinOp {
     Sub,
     Mul,
     Div,
+    Pow,
+    Root,
 }
 
 impl BinOp {
@@ -19,6 +21,8 @@ impl BinOp {
         match self {
             Self::Add | Self::Sub => 1,
             Self::Mul | Self::Div => 2,
+            Self::Pow => 3,
+            Self::Root => 4,
         }
     }
 
@@ -26,6 +30,8 @@ impl BinOp {
         match self {
             Self::Add | Self::Sub => 1,
             Self::Mul | Self::Div => 2,
+            Self::Pow => 4,
+            Self::Root => 5,
         }
     }
 
@@ -35,6 +41,8 @@ impl BinOp {
             Self::Sub => '-',
             Self::Mul => '*',
             Self::Div => '/',
+            Self::Pow => '^',
+            Self::Root => '?',
         }
     }
 
@@ -44,6 +52,22 @@ impl BinOp {
             Self::Sub => left.checked_sub(right),
             Self::Mul => left.checked_mul(right),
             Self::Div => left.checked_div(right),
+            Self::Pow => {
+                const MAX_ABS_POW_EXP: i64 = 12;
+                let exp = right.to_i64_if_integer()?;
+                if exp.abs() > MAX_ABS_POW_EXP {
+                    return None;
+                }
+                left.checked_pow_int(exp)
+            }
+            Self::Root => {
+                const MAX_ROOT_DEGREE: i64 = 12;
+                let n = left.to_i64_if_integer()?;
+                if !(2..=MAX_ROOT_DEGREE).contains(&n) {
+                    return None;
+                }
+                right.checked_nth_root_int(n)
+            }
         }
     }
 }
@@ -129,6 +153,10 @@ impl Expr {
 }
 
 fn render_bin(op: BinOp, left: &Expr, right: &Expr) -> String {
+    if op == BinOp::Root {
+        return format!("root({},{})", left.rendered(), right.rendered());
+    }
+
     let mut out = String::new();
 
     let l = render_child(left, op, ChildSide::Left);
@@ -148,7 +176,7 @@ enum ChildSide {
 
 fn precedence(expr: &Expr) -> u8 {
     match &expr.kind {
-        ExprKind::Lit { .. } => 3,
+        ExprKind::Lit { .. } => 5,
         ExprKind::Bin { op, .. } => op.precedence(),
     }
 }
@@ -157,12 +185,20 @@ fn render_child(child: &Expr, parent_op: BinOp, side: ChildSide) -> String {
     let child_prec = precedence(child);
     let parent_prec = parent_op.precedence();
 
-    let needs_parens = match side {
-        ChildSide::Left => child_prec < parent_prec,
-        ChildSide::Right => {
-            child_prec < parent_prec
-                || (child_prec == parent_prec && matches!(parent_op, BinOp::Sub | BinOp::Div))
-        }
+    let needs_parens = match parent_op {
+        BinOp::Pow => match side {
+            // Exponentiation is right-associative, so `(a^b)^c` must be parenthesized,
+            // while `a^(b^c)` can be printed as `a^b^c`.
+            ChildSide::Left => child_prec <= parent_prec,
+            ChildSide::Right => child_prec < parent_prec,
+        },
+        _ => match side {
+            ChildSide::Left => child_prec < parent_prec,
+            ChildSide::Right => {
+                child_prec < parent_prec
+                    || (child_prec == parent_prec && matches!(parent_op, BinOp::Sub | BinOp::Div))
+            }
+        },
     };
 
     if needs_parens {

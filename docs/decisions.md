@@ -59,6 +59,20 @@ This matches the original Telraam **Volgorde** checkbox.
 - When enabled, adjacent digits can be concatenated into multi-digit literals (e.g. `1` and `7` → `17`).
 - Concatenation never introduces new digits; it only changes tokenization.
 
+### Binary advanced ops (v0.2 target)
+
+For `^` and `root` we intentionally restrict domains to keep the search sane and results exact:
+
+- Exponentiation `a ^ b`
+  - `b` must evaluate to an **integer** (exact rational with denominator 1)
+  - `|b| <= 12` (hard limit for now)
+  - `0^0` is treated as **invalid**
+  - evaluation is exact (rational-to-integer exponent)
+- Nth root `root(n, x)`
+  - `n` must evaluate to an **integer** in the range `2..=12`
+  - returns a value only when `x` is an **exact** perfect `n`th power as a rational (both numerator and denominator are perfect `n`th powers)
+  - otherwise the operation is not applied
+
 ---
 
 ## “Simplicity” scoring (definition of “best”)
@@ -78,6 +92,13 @@ We will treat different operators with different weights once advanced ops exist
 - unary ops cost depends on “power” (`!` > `sqrt`, etc.)
 
 This weighting will be configurable later, but the default must remain stable so fixtures don’t churn.
+
+Current default weights:
+
+- `+` / `−`: 1
+- `×` / `÷`: 2
+- `^`: 4
+- `root`: 5
 
 ---
 

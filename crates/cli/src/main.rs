@@ -6,7 +6,7 @@ use std::path::PathBuf;
 #[command(
     name = "telraam",
     version,
-    about = "Digit-expression solver (MVP: + - * /, parentheses, concatenation)"
+    about = "Digit-expression solver (+ - * /, optional ^ and root, concatenation, order)"
 )]
 struct Cli {
     /// Digits to use, e.g. "1,7,8,9"
@@ -45,6 +45,14 @@ struct Cli {
     #[arg(long, default_value_t = false)]
     no_div: bool,
 
+    /// Enable exponentiation (^)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    pow: bool,
+
+    /// Enable nth root as root(n,x)
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    root: bool,
+
     /// Output file path (omit to print to stdout)
     #[arg(long)]
     output: Option<PathBuf>,
@@ -79,6 +87,8 @@ fn main() {
     if cli.no_div {
         ops.div = false;
     }
+    ops.pow = cli.pow;
+    ops.root = cli.root;
 
     let config = SolveConfig {
         digits,
@@ -122,11 +132,13 @@ fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveRes
 
     out.push_str(&format!("Digits: {}\n", config.digits));
     out.push_str(&format!(
-        "Ops: {}{}{}{}\n",
+        "Ops: {}{}{}{}{}{}\n",
         if config.ops.add { "+" } else { "" },
         if config.ops.sub { "-" } else { "" },
         if config.ops.mul { "*" } else { "" },
         if config.ops.div { "/" } else { "" },
+        if config.ops.pow { "^" } else { "" },
+        if config.ops.root { "root" } else { "" },
     ));
     out.push_str(&format!(
         "Concatenation: {}\n",
@@ -189,11 +201,13 @@ fn render_text_report_all(config: &SolveConfig, result: &digit_solver::SolveAllR
 
     out.push_str(&format!("Digits: {}\n", config.digits));
     out.push_str(&format!(
-        "Ops: {}{}{}{}\n",
+        "Ops: {}{}{}{}{}{}\n",
         if config.ops.add { "+" } else { "" },
         if config.ops.sub { "-" } else { "" },
         if config.ops.mul { "*" } else { "" },
         if config.ops.div { "/" } else { "" },
+        if config.ops.pow { "^" } else { "" },
+        if config.ops.root { "root" } else { "" },
     ));
     out.push_str(&format!(
         "Concatenation: {}\n",

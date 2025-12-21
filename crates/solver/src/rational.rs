@@ -43,6 +43,39 @@ impl Rational {
         i64::try_from(self.numer).ok()
     }
 
+    pub fn checked_pow_int(self, exp: i64) -> Option<Self> {
+        // Avoid the ambiguous/undesirable 0^0 case.
+        if exp == 0 {
+            return (self.numer != 0).then_some(Self { numer: 1, denom: 1 });
+        }
+
+        if exp < 0 {
+            if self.numer == 0 {
+                return None;
+            }
+            return self.checked_inv()?.checked_pow_int(-exp);
+        }
+
+        let exp: u32 = u32::try_from(exp).ok()?;
+        let numer = checked_pow_i128(self.numer, exp)?;
+        let denom = checked_pow_i128(self.denom, exp)?;
+        Some(Self::new(numer, denom))
+    }
+
+    pub fn checked_nth_root_int(self, n: i64) -> Option<Self> {
+        let n: u32 = u32::try_from(n).ok()?;
+        if n == 0 {
+            return None;
+        }
+        if n == 1 {
+            return Some(self);
+        }
+
+        let numer = int_nth_root_exact(self.numer, n)?;
+        let denom = int_nth_root_exact(self.denom, n)?;
+        Some(Self::new(numer, denom))
+    }
+
     pub fn checked_add(self, rhs: Self) -> Option<Self> {
         let a = self;
         let b = rhs;
@@ -86,6 +119,13 @@ impl Rational {
         ))
     }
 
+    fn checked_inv(self) -> Option<Self> {
+        if self.numer == 0 {
+            return None;
+        }
+        Some(Self::new(self.denom, self.numer))
+    }
+
     fn new(mut numer: i128, mut denom: i128) -> Self {
         debug_assert!(denom != 0);
         if denom < 0 {
@@ -101,6 +141,79 @@ impl Rational {
             denom: denom / g,
         }
     }
+}
+
+fn checked_pow_i128(mut base: i128, exp: u32) -> Option<i128> {
+    if exp == 0 {
+        return Some(1);
+    }
+
+    let mut acc: i128 = 1;
+    let mut e = exp;
+    while e > 0 {
+        if (e & 1) == 1 {
+            acc = acc.checked_mul(base)?;
+        }
+        e >>= 1;
+        if e > 0 {
+            base = base.checked_mul(base)?;
+        }
+    }
+    Some(acc)
+}
+
+fn int_nth_root_exact(value: i128, n: u32) -> Option<i128> {
+    if n == 0 {
+        return None;
+    }
+    if value == 0 {
+        return Some(0);
+    }
+    if value == 1 {
+        return Some(1);
+    }
+
+    if value < 0 {
+        if n.is_multiple_of(2) {
+            return None;
+        }
+        let r = int_nth_root_exact(-value, n)?;
+        return Some(-r);
+    }
+
+    let target = value;
+    let mut lo: i128 = 0;
+    let mut hi: i128 = target + 1;
+
+    while lo + 1 < hi {
+        let mid = lo + (hi - lo) / 2;
+        match cmp_pow_i128(mid, n, target) {
+            std::cmp::Ordering::Less => lo = mid,
+            std::cmp::Ordering::Equal => return Some(mid),
+            std::cmp::Ordering::Greater => hi = mid,
+        }
+    }
+
+    None
+}
+
+fn cmp_pow_i128(base: i128, exp: u32, target: i128) -> std::cmp::Ordering {
+    debug_assert!(target >= 0);
+    debug_assert!(base >= 0);
+
+    let mut acc: i128 = 1;
+    for _ in 0..exp {
+        match acc.checked_mul(base) {
+            Some(v) => {
+                acc = v;
+                if acc > target {
+                    return std::cmp::Ordering::Greater;
+                }
+            }
+            None => return std::cmp::Ordering::Greater,
+        }
+    }
+    acc.cmp(&target)
 }
 
 impl PartialEq for Rational {

@@ -169,15 +169,15 @@ The example `1-7-8-9#1.txt` includes:
 The original Telraam supports:
 - binary: `^` (exponentiation), `root` (nth root)
 
-- [ ] Exponentiation `a ^ b`:
-  - [ ] define allowed domains (recommended: integer `b`, small magnitude)
-  - [ ] decide how to print (e.g. `a^b` or `pow(a,b)`)
-  - [ ] add overflow / magnitude caps
-- [ ] Nth root `root(n, x)`:
-  - [ ] define semantics (`x^(1/n)`)
-  - [ ] support exact results when they’re rational/integer; otherwise represent algebraically or disallow in MVP-extended mode
-- [ ] Update scoring to avoid weird “cheats” dominating:
-  - [ ] e.g. treat `^` and `root` as higher cost than `+`
+- [x] Exponentiation `a ^ b`:
+  - [x] define allowed domains (integer exponent; bounded magnitude; see `docs/decisions.md`)
+  - [x] decide how to print (`a^b`)
+  - [x] add overflow / magnitude caps (checked arithmetic + pruning)
+- [x] Nth root `root(n, x)`:
+  - [x] define semantics (`root(n,x) = x^(1/n)`)
+  - [x] support exact results when they’re rational/integer; otherwise disallow (see `docs/decisions.md`)
+- [x] Update scoring to avoid weird “cheats” dominating:
+  - [x] treat `^` and `root` as higher cost than `+` (see `docs/decisions.md`)
 
 ---
 

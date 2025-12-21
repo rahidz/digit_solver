@@ -6,7 +6,13 @@ Given **3 or 4 input digits** (e.g. `1,7,8,9`) and a range (default **0–200**)
 
 ## Status
 
-Milestone 0 (scaffolding + spec decisions) is complete. Next up is **Milestone 1** (MVP solver). See `TODO.md`.
+The project has a working solver, CLI, and a basic desktop UI:
+
+- Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
+- Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
+- Desktop UI: Solve + Settings tabs, settings persistence, save-to-file
+
+See `TODO.md` for what’s next (unary ops, cancellation/preview, performance work, releases).
 
 ## Legacy reference
 
@@ -22,13 +28,35 @@ Milestone 0 (scaffolding + spec decisions) is complete. Next up is **Milestone 1
 - `docs/` — design notes and decisions
 - `fixtures/` — regression fixtures and golden outputs (later)
 
-## Quickstart (CLI placeholder)
+## Quickstart (CLI)
 
-The CLI runs the MVP solver (+ − × ÷, parentheses, concatenation).
+Best-only results:
 
 ```bash
-cargo run -p telraam-cli -- --help
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200
 ```
+
+Enable `^` and `root`:
+
+```bash
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --pow true --root true
+```
+
+All-solutions (bounded per target):
+
+```bash
+cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200 --all true --max-per-target 25
+```
+
+## Desktop UI
+
+```bash
+cd apps/desktop
+npm install
+npm run tauri dev
+```
+
+On Linux you may need system dependencies (webkit2gtk, librsvg). See `apps/desktop/README.md`.
 
 ## Decisions
 

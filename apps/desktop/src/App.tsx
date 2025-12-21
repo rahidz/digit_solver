@@ -7,6 +7,8 @@ type OpRequest = {
   sub: boolean;
   mul: boolean;
   div: boolean;
+  pow: boolean;
+  root: boolean;
 };
 
 type SolveRequest = {
@@ -46,7 +48,14 @@ type Mode = "best" | "all";
 const DEFAULT_DIGITS = ["1", "7", "8", "9"];
 const DEFAULT_MIN = 0;
 const DEFAULT_MAX = 200;
-const DEFAULT_OPS: OpRequest = { add: true, sub: true, mul: true, div: true };
+const DEFAULT_OPS: OpRequest = {
+  add: true,
+  sub: true,
+  mul: true,
+  div: true,
+  pow: false,
+  root: false,
+};
 const DEFAULT_OUTPUT = "1-7-8-9#1.txt";
 
 function safeParseJson<T>(raw: string | null): T | null {
@@ -103,7 +112,16 @@ function App() {
       if (typeof saved.maxTarget === "number") setMaxTarget(saved.maxTarget);
       if (typeof saved.concat === "boolean") setConcat(saved.concat);
       if (typeof saved.order === "boolean") setOrder(saved.order);
-      if (saved.ops) setOps(saved.ops);
+      if (saved.ops) {
+        setOps({
+          add: !!saved.ops.add,
+          sub: !!saved.ops.sub,
+          mul: !!saved.ops.mul,
+          div: !!saved.ops.div,
+          pow: !!saved.ops.pow,
+          root: !!saved.ops.root,
+        });
+      }
       if (typeof saved.keepPerValue === "number") setKeepPerValue(saved.keepPerValue);
       if (typeof saved.outputPath === "string") setOutputPath(saved.outputPath);
     }
@@ -153,7 +171,7 @@ function App() {
   }
 
   function renderTextReportBest(resp: SolveResponse): string {
-    const opsText = `${ops.add ? "+" : ""}${ops.sub ? "-" : ""}${ops.mul ? "*" : ""}${ops.div ? "/" : ""}`;
+    const opsText = `${ops.add ? "+" : ""}${ops.sub ? "-" : ""}${ops.mul ? "*" : ""}${ops.div ? "/" : ""}${ops.pow ? "^" : ""}${ops.root ? "root" : ""}`;
     const lines: string[] = [];
     lines.push("Telraam (digit-solver)");
     lines.push("=====================");
@@ -174,7 +192,7 @@ function App() {
   }
 
   function renderTextReportAll(resp: SolveAllResponse): string {
-    const opsText = `${ops.add ? "+" : ""}${ops.sub ? "-" : ""}${ops.mul ? "*" : ""}${ops.div ? "/" : ""}`;
+    const opsText = `${ops.add ? "+" : ""}${ops.sub ? "-" : ""}${ops.mul ? "*" : ""}${ops.div ? "/" : ""}${ops.pow ? "^" : ""}${ops.root ? "root" : ""}`;
     const lines: string[] = [];
     lines.push("Telraam (digit-solver)");
     lines.push("=====================");
@@ -255,8 +273,8 @@ function App() {
       setError("Min must be ≤ Max.");
       return;
     }
-    if (!ops.add && !ops.sub && !ops.mul && !ops.div) {
-      setError("Enable at least one binary operator (+, −, ×, ÷).");
+    if (!ops.add && !ops.sub && !ops.mul && !ops.div && !ops.pow && !ops.root) {
+      setError("Enable at least one binary operator (+, −, ×, ÷, ^, root).");
       return;
     }
 
@@ -564,13 +582,23 @@ function App() {
             />
             Division (÷)
           </label>
-          <label className="check disabled">
-            <input type="checkbox" checked={false} disabled />
-            Exponentiation (^) — coming soon
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={ops.pow}
+              onChange={(e) => setOps((p) => ({ ...p, pow: e.target.checked }))}
+              disabled={isRunning}
+            />
+            Exponentiation (^)
           </label>
-          <label className="check disabled">
-            <input type="checkbox" checked={false} disabled />
-            Root (nth root) — coming soon
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={ops.root}
+              onChange={(e) => setOps((p) => ({ ...p, root: e.target.checked }))}
+              disabled={isRunning}
+            />
+            Root (root(n,x))
           </label>
         </div>
       </section>
@@ -664,8 +692,8 @@ function App() {
       <section className="panel wide">
         <h2>Notes</h2>
         <div className="muted">
-          MVP supports only + − × ÷, parentheses, and digit concatenation. Advanced operators will
-          appear here as they’re implemented.
+          Current binary ops include + − × ÷, and optionally ^ and root(n,x). Unary operators (sqrt,
+          factorial, decimals, etc.) are planned next.
         </div>
       </section>
     </div>

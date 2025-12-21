@@ -17,6 +17,8 @@ struct OpRequest {
     sub: bool,
     mul: bool,
     div: bool,
+    pow: bool,
+    root: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -63,6 +65,8 @@ fn solve_best(request: SolveRequest) -> Result<SolveResponse, String> {
         sub: request.ops.sub,
         mul: request.ops.mul,
         div: request.ops.div,
+        pow: request.ops.pow,
+        root: request.ops.root,
     };
 
     let config = digit_solver::SolveConfig {
@@ -113,6 +117,8 @@ fn solve_all(request: SolveRequest) -> Result<SolveAllResponse, String> {
         sub: request.ops.sub,
         mul: request.ops.mul,
         div: request.ops.div,
+        pow: request.ops.pow,
+        root: request.ops.root,
     };
 
     let config = digit_solver::SolveConfig {

@@ -68,6 +68,8 @@ pub struct OpSet {
     pub sub: bool,
     pub mul: bool,
     pub div: bool,
+    pub pow: bool,
+    pub root: bool,
 }
 
 impl OpSet {
@@ -77,11 +79,13 @@ impl OpSet {
             sub: true,
             mul: true,
             div: true,
+            pow: false,
+            root: false,
         }
     }
 
     pub fn enabled_ops(self) -> impl Iterator<Item = BinOp> {
-        let mut ops = Vec::with_capacity(4);
+        let mut ops = Vec::with_capacity(6);
         if self.add {
             ops.push(BinOp::Add);
         }
@@ -93,6 +97,12 @@ impl OpSet {
         }
         if self.div {
             ops.push(BinOp::Div);
+        }
+        if self.pow {
+            ops.push(BinOp::Pow);
+        }
+        if self.root {
+            ops.push(BinOp::Root);
         }
         ops.into_iter()
     }
