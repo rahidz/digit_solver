@@ -1243,6 +1243,14 @@ function App() {
               onClick={() =>
                 navigator.clipboard.writeText(continuationListText).catch(() => undefined)
               }
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                navigator.clipboard.writeText(continuationListText).catch(() => undefined);
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={`Copy continuation list (next ${continuationListCount})`}
             >
               <div className="k">Continuation list (next {continuationListCount})</div>
               <div className="v">{continuationListText}</div>
@@ -1351,6 +1359,15 @@ function App() {
                           if (!r.expr) return;
                           navigator.clipboard.writeText(r.expr).catch(() => undefined);
                         }}
+                        onKeyDown={(e) => {
+                          if (!r.expr) return;
+                          if (e.key !== "Enter" && e.key !== " ") return;
+                          e.preventDefault();
+                          navigator.clipboard.writeText(r.expr).catch(() => undefined);
+                        }}
+                        role={r.expr ? "button" : undefined}
+                        tabIndex={r.expr ? 0 : -1}
+                        aria-label={r.expr ? `Copy expression for ${r.n}` : undefined}
                         style={{ cursor: r.expr ? "copy" : "default" }}
                       >
                         {r.expr ?? "?"}
@@ -1364,6 +1381,14 @@ function App() {
                         key={r.n}
                         className={`resultsRow ${best ? "" : "missing"} ${selectedN === r.n ? "selected" : ""}`}
                         onClick={() => setSelectedN(r.n)}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter" && e.key !== " ") return;
+                          e.preventDefault();
+                          setSelectedN(r.n);
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Select ${r.n} to view solutions`}
                         style={{ cursor: "pointer" }}
                       >
                         <div className="colN">{r.n}</div>
@@ -1390,7 +1415,15 @@ function App() {
                         key={i}
                         className="detailsLine"
                         onClick={() => navigator.clipboard.writeText(e).catch(() => undefined)}
+                        onKeyDown={(ev) => {
+                          if (ev.key !== "Enter" && ev.key !== " ") return;
+                          ev.preventDefault();
+                          navigator.clipboard.writeText(e).catch(() => undefined);
+                        }}
                         title="Click to copy"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Copy solution for ${selectedN}`}
                       >
                         {e}
                       </div>
@@ -1855,7 +1888,7 @@ function App() {
             role="tab"
             aria-selected={tab === "settings"}
           >
-            Instellingen
+            Settings
           </button>
         </nav>
       </header>

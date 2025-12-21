@@ -285,16 +285,18 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [x] table of `n` → expression
   - [x] filter: missing only, found only
   - [x] click to copy expression
-- [ ] “Continuation list” feature (Telraam: **Vervolglist**):
+- [x] “Continuation list” feature (Telraam: **Vervolglist**):
   - [x] define behavior (show next N missing targets)
   - [x] implement and document
 - [x] Robust input validation:
   - [x] prevent forbidden digits in output
   - [x] handle duplicate digits cleanly (e.g., `4,4,4,4`)
-- [ ] Localization:
-  - [ ] English UI first, optional Dutch strings later
-- [ ] Accessibility:
-  - [ ] keyboard navigation, readable fonts, high contrast theme
+- [x] Localization:
+  - [x] English UI first, optional Dutch strings later
+- [x] Accessibility:
+  - [x] keyboard navigation for copy/select actions (Tab + Enter/Space)
+  - [x] focus-visible styling for clickable rows/cells
+  - [x] readable default font + high-contrast theme baseline
 
 ---
 

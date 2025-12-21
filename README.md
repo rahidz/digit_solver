@@ -11,7 +11,7 @@ The project has a working solver, CLI, and a basic desktop UI:
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
 - Unary ops: `sqrt(x)`, `cbrt(x)`, `sqr(x)`, `cube(x)`, `inv(x)`, `x%`, `!n` (subfactorial), `gamma(n)`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
-- Desktop UI: Solve + Settings tabs, cancel + preview, status panel (found/smallest missing/last found), continuation list (next missing targets), optional expression-count instrumentation, settings persistence, save-to-file
+- Desktop UI: Solve + Settings tabs, cancel + preview, status panel (found/smallest missing/last found), continuation list (next missing targets), keyboard-friendly copy/select, optional expression-count instrumentation, settings persistence, save-to-file
 
 See `TODO.md` for what’s next (more unary ops like subfactorial/gamma, performance work, releases).
 

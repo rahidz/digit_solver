@@ -186,9 +186,32 @@ button:hover {
   border-color: rgba(99, 102, 241, 0.8);
 }
 
+button:focus-visible {
+  border-color: rgba(99, 102, 241, 0.8);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+  outline: none;
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+[role="button"]:focus-visible {
+  outline: 2px solid rgba(99, 102, 241, 0.9);
+  outline-offset: 2px;
+}
+
+.resultsRow[role="button"]:focus-visible {
+  background: rgba(99, 102, 241, 0.16);
+}
+
+.detailsLine[role="button"]:focus-visible {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.stat[role="button"]:focus-visible {
+  border-color: rgba(99, 102, 241, 0.6);
 }
 
 .error {
