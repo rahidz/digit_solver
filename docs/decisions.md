@@ -176,6 +176,8 @@ We will **not** default to mixing digit counts in a single run.
 
 Rationale: matches the original Telraam behavior and avoids trivial “drop a digit” solutions. We can add an explicit “allow fewer digits” expert option later if desired.
 
+Note: the CLI now supports an explicit expert mode (`--use drop-one`) that will also try all 3-digit subsets when 4 digits are provided.
+
 ### Should we allow unary ops on any intermediate result?
 
 Default behavior will follow Telraam’s split:

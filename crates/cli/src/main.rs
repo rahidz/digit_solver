@@ -1,6 +1,27 @@
 use clap::Parser;
-use digit_solver::{Digits, OpSet, SolveConfig};
+use digit_solver::{Digits, Expr, OpSet, SolveAllResult, SolveConfig, SolveResult, SolverStats};
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum UseMode {
+    /// Use exactly the provided digits.
+    Exact,
+
+    /// If 4 digits are provided, also try all 3-digit subsets (drop one digit) and pick the best
+    /// per-target result across them. (Expert option; can produce “partial digit” solutions.)
+    DropOne,
+}
+
+impl UseMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            UseMode::Exact => "exact",
+            UseMode::DropOne => "drop-one",
+        }
+    }
+}
 
 #[derive(Parser, Debug)]
 #[command(
@@ -12,6 +33,10 @@ struct Cli {
     /// Digits to use, e.g. "1,7,8,9"
     #[arg(long)]
     digits: String,
+
+    /// Digit-usage mode (expert). Default is `exact`.
+    #[arg(long = "use", value_enum, default_value_t = UseMode::Exact)]
+    use_mode: UseMode,
 
     /// Minimum target integer (inclusive)
     #[arg(long, default_value_t = 0)]
@@ -171,7 +196,7 @@ fn main() {
     ops.root = cli.root;
 
     let config = SolveConfig {
-        digits,
+        digits: digits.clone(),
         min_target: cli.min,
         max_target: cli.max,
         ops,
@@ -198,12 +223,14 @@ fn main() {
         max_abs_denom: 1_000_000_000,
     };
 
+    let digit_sets = digit_sets_for_use_mode(&digits, cli.use_mode, config.order);
+
     let rendered = if cli.all {
-        let result = digit_solver::solve_all_limited(&config, cli.max_per_target);
-        render_text_report_all(&config, &result)
+        let result = solve_all_multi(&config, &digit_sets, cli.max_per_target);
+        render_text_report_all(&config, cli.use_mode, digit_sets.len(), &result)
     } else {
-        let result = digit_solver::solve_best(&config);
-        render_text_report_best(&config, &result)
+        let result = solve_best_multi(&config, &digit_sets);
+        render_text_report_best(&config, cli.use_mode, digit_sets.len(), &result)
     };
 
     match cli.output {
@@ -220,13 +247,150 @@ fn fatal(message: &str) -> ! {
     std::process::exit(2);
 }
 
-fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveResult) -> String {
+fn digits_key(digits: &[u8], preserve_order: bool) -> String {
+    let mut v: Vec<u8> = digits.to_vec();
+    if !preserve_order {
+        v.sort_unstable();
+    }
+    v.iter()
+        .map(|d| d.to_string())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn digit_sets_for_use_mode(
+    digits: &Digits,
+    use_mode: UseMode,
+    preserve_order: bool,
+) -> Vec<Digits> {
+    let full = digits.as_slice();
+    let mut out: Vec<Digits> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+
+    let mut push = |ds: &[u8]| {
+        let key = digits_key(ds, preserve_order);
+        if !seen.insert(key.clone()) {
+            return;
+        }
+        let parsed = Digits::parse(&key).expect("expected 3 or 4 digits");
+        out.push(parsed);
+    };
+
+    push(full);
+
+    if use_mode == UseMode::DropOne && full.len() == 4 {
+        for drop_i in 0..full.len() {
+            let mut subset: Vec<u8> = Vec::with_capacity(3);
+            for (i, d) in full.iter().enumerate() {
+                if i != drop_i {
+                    subset.push(*d);
+                }
+            }
+            push(&subset);
+        }
+    }
+
+    out
+}
+
+fn sum_stats(mut acc: SolverStats, stats: SolverStats) -> SolverStats {
+    acc.candidates_generated = acc
+        .candidates_generated
+        .saturating_add(stats.candidates_generated);
+    acc.candidates_kept = acc.candidates_kept.saturating_add(stats.candidates_kept);
+    acc.states_visited = acc.states_visited.saturating_add(stats.states_visited);
+    acc
+}
+
+fn solve_best_multi(base: &SolveConfig, digit_sets: &[Digits]) -> SolveResult {
+    let mut best: BTreeMap<i64, Option<Expr>> = (base.min_target..=base.max_target)
+        .map(|n| (n, None))
+        .collect();
+    let mut stats = SolverStats::default();
+
+    for digits in digit_sets {
+        let mut config = base.clone();
+        config.digits = digits.clone();
+        let result = digit_solver::solve_best(&config);
+        stats = sum_stats(stats, result.stats);
+
+        for (n, candidate) in result.best {
+            let Some(candidate) = candidate else {
+                continue;
+            };
+            let slot = best.get_mut(&n).expect("target exists");
+            let replace = match slot {
+                None => true,
+                Some(existing) => candidate.cmp_score_then_render(existing) == Ordering::Less,
+            };
+            if replace {
+                *slot = Some(candidate);
+            }
+        }
+    }
+
+    SolveResult { best, stats }
+}
+
+fn solve_all_multi(
+    base: &SolveConfig,
+    digit_sets: &[Digits],
+    max_per_target: usize,
+) -> SolveAllResult {
+    let mut solutions: BTreeMap<i64, Vec<Expr>> = (base.min_target..=base.max_target)
+        .map(|n| (n, Vec::new()))
+        .collect();
+    let mut stats = SolverStats::default();
+
+    // Ask each run for more than `max_per_target` so that after merging/deduping we can still keep
+    // a full list when the same solution appears in multiple runs.
+    let per_run_limit = max_per_target
+        .saturating_mul(digit_sets.len().max(1))
+        .max(max_per_target);
+
+    for digits in digit_sets {
+        let mut config = base.clone();
+        config.digits = digits.clone();
+        let result = digit_solver::solve_all_limited(&config, per_run_limit);
+        stats = sum_stats(stats, result.stats);
+
+        for (n, mut exprs) in result.solutions {
+            solutions
+                .get_mut(&n)
+                .expect("target exists")
+                .append(&mut exprs);
+        }
+    }
+
+    for exprs in solutions.values_mut() {
+        exprs.sort_by(|a, b| a.cmp_score_then_render(b));
+
+        let mut seen: HashSet<String> = HashSet::new();
+        exprs.retain(|e| seen.insert(e.rendered().to_string()));
+
+        exprs.truncate(max_per_target.max(1));
+    }
+
+    SolveAllResult { solutions, stats }
+}
+
+fn render_text_report_best(
+    config: &SolveConfig,
+    use_mode: UseMode,
+    digit_set_count: usize,
+    result: &SolveResult,
+) -> String {
     let mut out = String::new();
 
     out.push_str("Telraam (digit-solver)\n");
     out.push_str("=====================\n\n");
 
     out.push_str(&format!("Digits: {}\n", config.digits));
+    out.push_str(&format!(
+        "Use digits: {} (sets={})\n",
+        use_mode.as_str(),
+        digit_set_count
+    ));
     out.push_str(&format!(
         "Ops: {}{}{}{}{}{}\n",
         if config.ops.add { "+" } else { "" },
@@ -321,13 +485,23 @@ fn render_text_report_best(config: &SolveConfig, result: &digit_solver::SolveRes
     out
 }
 
-fn render_text_report_all(config: &SolveConfig, result: &digit_solver::SolveAllResult) -> String {
+fn render_text_report_all(
+    config: &SolveConfig,
+    use_mode: UseMode,
+    digit_set_count: usize,
+    result: &SolveAllResult,
+) -> String {
     let mut out = String::new();
 
     out.push_str("Telraam (digit-solver)\n");
     out.push_str("=====================\n\n");
 
     out.push_str(&format!("Digits: {}\n", config.digits));
+    out.push_str(&format!(
+        "Use digits: {} (sets={})\n",
+        use_mode.as_str(),
+        digit_set_count
+    ));
     out.push_str(&format!(
         "Ops: {}{}{}{}{}{}\n",
         if config.ops.add { "+" } else { "" },

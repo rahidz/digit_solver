@@ -85,7 +85,7 @@ Telraam’s “simplest” is subjective; we need a consistent definition.
   - [x] `--order true|false`
   - [x] `--concat true|false`
   - [x] `--output out.txt`
-  - [ ] `--use` modes (future: optional “allow fewer digits” expert feature)
+  - [x] `--use` modes (expert: optional “allow fewer digits”)
 - [x] Output format (Telraam-inspired):
   - [x] header with settings + stats
   - [x] one best expression per integer; `?` if none

@@ -37,6 +37,13 @@ Best-only results:
 cargo run -p telraam-cli -- --digits 1,7,8,9 --min 0 --max 200
 ```
 
+Allow “drop one digit” (expert mode):
+
+```bash
+# If 4 digits are provided, also try all 3-digit subsets and pick the best per-target result.
+cargo run -p telraam-cli -- --digits 2,0,2,5 --use drop-one --min 0 --max 200
+```
+
 Enable `^` and `root`:
 
 ```bash
