@@ -171,6 +171,7 @@ Solver semantics, “simplicity” scoring, and UI/stack decisions live in `docs
 - `docs/how-it-works.md` — solver architecture (DP, scoring, pruning, determinism)
 - `docs/operations.md` — operation reference (domains, caps, rendering)
 - `docs/examples.md` — CLI examples + pointers to fixtures
+- `docs/releasing.md` — how to cut a release (tags + CI artifacts)
 
 ## Security
 
