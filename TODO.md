@@ -281,10 +281,10 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 
 ## Milestone 7 — UX polish + parity with Telraam workflow
 
-- [ ] Better results browsing:
-  - [ ] table of `n` → expression
-  - [ ] filter: missing only, found only
-  - [ ] click to copy expression
+- [x] Better results browsing:
+  - [x] table of `n` → expression
+  - [x] filter: missing only, found only
+  - [x] click to copy expression
 - [ ] “Continuation list” feature (Telraam: **Vervolglist**):
   - [ ] define behavior (e.g., show next N missing numbers, or append results in chunks)
   - [ ] implement and document

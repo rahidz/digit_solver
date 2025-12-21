@@ -85,6 +85,7 @@ type SolveBestProgressPayload = {
 
 type Tab = "solve" | "settings";
 type Mode = "best" | "all";
+type ResultFilter = "all" | "found" | "missing";
 
 const DEFAULT_DIGITS = ["1", "7", "8", "9"];
 const DEFAULT_MIN = 0;
@@ -122,6 +123,7 @@ const DEFAULT_DEC_START = false;
 const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
 const DEFAULT_SHOW_EXPR_COUNTS = false;
+const DEFAULT_RESULT_FILTER: ResultFilter = "all";
 const DEFAULT_MAX_CANDIDATES_GENERATED = 0;
 const DEFAULT_MAX_STATES_VISITED = 0;
 const DEFAULT_TIME_LIMIT_MS = 0;
@@ -265,6 +267,7 @@ function App() {
   const [digits, setDigits] = useState<string[]>(DEFAULT_DIGITS);
   const [minTarget, setMinTarget] = useState<number>(DEFAULT_MIN);
   const [maxTarget, setMaxTarget] = useState<number>(DEFAULT_MAX);
+  const [resultFilter, setResultFilter] = useState<ResultFilter>(DEFAULT_RESULT_FILTER);
 
   const [concat, setConcat] = useState<boolean>(true);
   const [order, setOrder] = useState<boolean>(false);
@@ -360,6 +363,7 @@ function App() {
       outputPath: string;
       outputPathDirty: boolean;
       showExprCounts: boolean;
+      resultFilter: ResultFilter;
     }>(localStorage.getItem("telraam.settings.v1"));
 
     if (saved) {
@@ -415,6 +419,13 @@ function App() {
         setOutputPathDirty(true);
       }
       if (typeof saved.showExprCounts === "boolean") setShowExprCounts(saved.showExprCounts);
+      if (
+        saved.resultFilter === "all" ||
+        saved.resultFilter === "found" ||
+        saved.resultFilter === "missing"
+      ) {
+        setResultFilter(saved.resultFilter);
+      }
     }
   }, []);
 
@@ -517,6 +528,7 @@ function App() {
         outputPath,
         outputPathDirty,
         showExprCounts,
+        resultFilter,
       }),
     );
   }, [
@@ -524,6 +536,7 @@ function App() {
     digits,
     minTarget,
     maxTarget,
+    resultFilter,
     concat,
     order,
     sqrtStartDepth,
@@ -577,6 +590,7 @@ function App() {
     setDigits(DEFAULT_DIGITS);
     setMinTarget(DEFAULT_MIN);
     setMaxTarget(DEFAULT_MAX);
+    setResultFilter(DEFAULT_RESULT_FILTER);
     setConcat(true);
     setOrder(false);
     setOps(DEFAULT_OPS);
@@ -993,6 +1007,18 @@ function App() {
       : activeSmallestMissing !== undefined
         ? activeSmallestMissing
         : "—";
+  const filteredBestResults = useMemo(() => {
+    if (!responseBest) return [];
+    if (resultFilter === "all") return responseBest.results;
+    if (resultFilter === "found") return responseBest.results.filter((r) => !!r.expr);
+    return responseBest.results.filter((r) => !r.expr);
+  }, [responseBest, resultFilter]);
+  const filteredAllResults = useMemo(() => {
+    if (!responseAll) return [];
+    if (resultFilter === "all") return responseAll.results;
+    if (resultFilter === "found") return responseAll.results.filter((r) => r.exprs.length > 0);
+    return responseAll.results.filter((r) => r.exprs.length === 0);
+  }, [responseAll, resultFilter]);
 
   const solveView = (
     <div className="grid">
@@ -1204,13 +1230,38 @@ function App() {
           <div className="muted">Run the solver to see results.</div>
         ) : (
           <div className="results">
+            <div className="row" style={{ marginBottom: 12 }}>
+              <div className="field">
+                <label>Filter</label>
+                <select
+                  value={resultFilter}
+                  onChange={(e) => setResultFilter(e.target.value as ResultFilter)}
+                  disabled={isRunning}
+                >
+                  <option value="all">All</option>
+                  <option value="found">Found only</option>
+                  <option value="missing">Missing only</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Visible</label>
+                <input
+                  value={
+                    mode === "best"
+                      ? `${filteredBestResults.length}/${responseBest?.results.length ?? 0}`
+                      : `${filteredAllResults.length}/${responseAll?.results.length ?? 0}`
+                  }
+                  readOnly
+                />
+              </div>
+            </div>
             <div className="resultsHeader">
               <div className="colN">n</div>
               <div className="colExpr">expression</div>
             </div>
             <div className="resultsBody">
               {mode === "best"
-                ? responseBest!.results.map((r) => (
+                ? filteredBestResults.map((r) => (
                     <div key={r.n} className={`resultsRow ${r.expr ? "" : "missing"}`}>
                       <div className="colN">{r.n}</div>
                       <div
@@ -1226,7 +1277,7 @@ function App() {
                       </div>
                     </div>
                   ))
-                : responseAll!.results.map((r) => {
+                : filteredAllResults.map((r) => {
                     const best = r.exprs[0] ?? null;
                     return (
                       <div
