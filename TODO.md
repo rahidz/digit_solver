@@ -310,10 +310,10 @@ As operations grow, brute-force explodes. Invest in solver engineering:
   - [ ] “How it works” solver overview
   - [ ] operation reference (exact semantics + domain restrictions)
   - [ ] example runs (include `1-7-8-9` reference outputs)
-- [ ] Add project hygiene:
+- [x] Add project hygiene:
   - [x] issue templates (bug/feature)
-  - [ ] security policy
-  - [ ] automated dependency updates (optional)
+  - [x] security policy
+  - [x] automated dependency updates (Dependabot)
 - [x] Add regression fixtures:
   - [x] golden outputs for a few digit sets and settings
   - [x] CI compares outputs (or checksum) for stability
