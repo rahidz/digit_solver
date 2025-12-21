@@ -99,6 +99,15 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
   - hard cap: `x <= 20`
   - definition: `n!! = n·(n-2)·(n-4)…`, with `0!! = 1` and `1!! = 1`
   - note: `x!!` is **not** the same as “factorial twice” (Fac(Fac)); we treat these as separate operations
+- Subfactorial `!n` (derangements)
+  - domain: non-negative integers only
+  - hard cap: `n <= 20` (fits in `i64` and stays within solver pruning bounds)
+  - enabled via booleans (depth 1 only): `subfact_start`, `subfact_after`
+- Gamma `gamma(n)`
+  - domain: positive integers only
+  - definition: `gamma(n) = (n - 1)!` for integer `n > 0`
+  - hard cap: `n <= 21` (since `(n-1)!` must stay within the factorial cap)
+  - enabled via booleans (depth 1 only): `gamma_start`, `gamma_after`
 - `inv(x)` (reciprocal / 1/x)
   - domain: any non-zero rational
   - definition: `inv(x) = 1/x` (exact reciprocal)
@@ -130,9 +139,9 @@ We start with `sqrt(x)` because it’s common, useful, and fits nicely into our 
     - enabled via `repeat_block_max_len` (max pattern length; `0` disables)
 - Telraam-style split:
   - **Unary start numbers:** apply to digit literals / concatenations
-    - `sqrt_start_depth`, `fact_start_depth`, `double_fact_start`, `sqr_start`, `cube_start`, `dec_start`, `repeat_start_max_len`, `repeat_block_max_len`
+    - `sqrt_start_depth`, `fact_start_depth`, `double_fact_start`, `sqr_start`, `cube_start`, `cbrt_start`, `inv_start`, `pct_start`, `subfact_start`, `gamma_start`, `dec_start`, `repeat_start_max_len`, `repeat_block_max_len`
   - **Unary after binary:** apply to any binary-result expression
-    - `sqrt_after_depth`, `fact_after_depth`, `double_fact_after`, `sqr_after`, `cube_after`
+    - `sqrt_after_depth`, `fact_after_depth`, `double_fact_after`, `sqr_after`, `cube_after`, `cbrt_after`, `inv_after`, `pct_after`, `subfact_after`, `gamma_after`
 - Non-rational intermediate values:
   - **not supported yet** (we do not introduce algebraic numbers in v0.3; `sqrt(2)` is simply not generated)
 
@@ -170,6 +179,8 @@ Current default weights:
 - `%` (percent): 4
 - `!` (factorial): 6
 - `!!` (double factorial): 7
+- `!n` (subfactorial): 7
+- `gamma`: 6
 - `dec` (leading decimal point): 2
 - `repeat` (repeating decimal): 3
 

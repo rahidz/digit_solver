@@ -35,6 +35,10 @@ type SolveRequest = {
   inv_after: boolean;
   pct_start: boolean;
   pct_after: boolean;
+  subfact_start: boolean;
+  subfact_after: boolean;
+  gamma_start: boolean;
+  gamma_after: boolean;
   dec_start: boolean;
   repeat_start_max_len: number;
   repeat_block_max_len: number;
@@ -102,6 +106,10 @@ const DEFAULT_INV_START = false;
 const DEFAULT_INV_AFTER = false;
 const DEFAULT_PCT_START = false;
 const DEFAULT_PCT_AFTER = false;
+const DEFAULT_SUBFACT_START = false;
+const DEFAULT_SUBFACT_AFTER = false;
+const DEFAULT_GAMMA_START = false;
+const DEFAULT_GAMMA_AFTER = false;
 const DEFAULT_DEC_START = false;
 const DEFAULT_REPEAT_START_MAX_LEN = 0;
 const DEFAULT_REPEAT_BLOCK_MAX_LEN = 0;
@@ -206,6 +214,10 @@ function App() {
   const [invAfter, setInvAfter] = useState<boolean>(DEFAULT_INV_AFTER);
   const [pctStart, setPctStart] = useState<boolean>(DEFAULT_PCT_START);
   const [pctAfter, setPctAfter] = useState<boolean>(DEFAULT_PCT_AFTER);
+  const [subfactStart, setSubfactStart] = useState<boolean>(DEFAULT_SUBFACT_START);
+  const [subfactAfter, setSubfactAfter] = useState<boolean>(DEFAULT_SUBFACT_AFTER);
+  const [gammaStart, setGammaStart] = useState<boolean>(DEFAULT_GAMMA_START);
+  const [gammaAfter, setGammaAfter] = useState<boolean>(DEFAULT_GAMMA_AFTER);
   const [decStart, setDecStart] = useState<boolean>(DEFAULT_DEC_START);
   const [repeatStartMaxLen, setRepeatStartMaxLen] = useState<number>(DEFAULT_REPEAT_START_MAX_LEN);
   const [repeatBlockMaxLen, setRepeatBlockMaxLen] = useState<number>(DEFAULT_REPEAT_BLOCK_MAX_LEN);
@@ -256,6 +268,10 @@ function App() {
       invAfter: boolean;
       pctStart: boolean;
       pctAfter: boolean;
+      subfactStart: boolean;
+      subfactAfter: boolean;
+      gammaStart: boolean;
+      gammaAfter: boolean;
       decStart: boolean;
       repeatStartMaxLen: number;
       repeatBlockMaxLen: number;
@@ -289,6 +305,10 @@ function App() {
       if (typeof saved.invAfter === "boolean") setInvAfter(saved.invAfter);
       if (typeof saved.pctStart === "boolean") setPctStart(saved.pctStart);
       if (typeof saved.pctAfter === "boolean") setPctAfter(saved.pctAfter);
+      if (typeof saved.subfactStart === "boolean") setSubfactStart(saved.subfactStart);
+      if (typeof saved.subfactAfter === "boolean") setSubfactAfter(saved.subfactAfter);
+      if (typeof saved.gammaStart === "boolean") setGammaStart(saved.gammaStart);
+      if (typeof saved.gammaAfter === "boolean") setGammaAfter(saved.gammaAfter);
       if (typeof saved.decStart === "boolean") setDecStart(saved.decStart);
       if (typeof saved.repeatStartMaxLen === "number") setRepeatStartMaxLen(saved.repeatStartMaxLen);
       if (typeof saved.repeatBlockMaxLen === "number") setRepeatBlockMaxLen(saved.repeatBlockMaxLen);
@@ -392,6 +412,10 @@ function App() {
         invAfter,
         pctStart,
         pctAfter,
+        subfactStart,
+        subfactAfter,
+        gammaStart,
+        gammaAfter,
         decStart,
         repeatStartMaxLen,
         repeatBlockMaxLen,
@@ -425,6 +449,10 @@ function App() {
     invAfter,
     pctStart,
     pctAfter,
+    subfactStart,
+    subfactAfter,
+    gammaStart,
+    gammaAfter,
     decStart,
     repeatStartMaxLen,
     repeatBlockMaxLen,
@@ -472,6 +500,10 @@ function App() {
     setInvAfter(DEFAULT_INV_AFTER);
     setPctStart(DEFAULT_PCT_START);
     setPctAfter(DEFAULT_PCT_AFTER);
+    setSubfactStart(DEFAULT_SUBFACT_START);
+    setSubfactAfter(DEFAULT_SUBFACT_AFTER);
+    setGammaStart(DEFAULT_GAMMA_START);
+    setGammaAfter(DEFAULT_GAMMA_AFTER);
     setDecStart(DEFAULT_DEC_START);
     setRepeatStartMaxLen(DEFAULT_REPEAT_START_MAX_LEN);
     setRepeatBlockMaxLen(DEFAULT_REPEAT_BLOCK_MAX_LEN);
@@ -503,6 +535,8 @@ function App() {
     lines.push(`Unary cube root: start=${cbrtStart}, after=${cbrtAfter}`);
     lines.push(`Unary inv: start=${invStart}, after=${invAfter}`);
     lines.push(`Unary percent: start=${pctStart}, after=${pctAfter}`);
+    lines.push(`Unary subfactorial: start=${subfactStart}, after=${subfactAfter}`);
+    lines.push(`Unary gamma: start=${gammaStart}, after=${gammaAfter}`);
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
@@ -535,6 +569,8 @@ function App() {
     lines.push(`Unary cube root: start=${cbrtStart}, after=${cbrtAfter}`);
     lines.push(`Unary inv: start=${invStart}, after=${invAfter}`);
     lines.push(`Unary percent: start=${pctStart}, after=${pctAfter}`);
+    lines.push(`Unary subfactorial: start=${subfactStart}, after=${subfactAfter}`);
+    lines.push(`Unary gamma: start=${gammaStart}, after=${gammaAfter}`);
     lines.push(`Decimal start: ${decStart ? "yes" : "no"}`);
     lines.push(`Repeating decimal max len (.xxr): ${repeatStartMaxLen}`);
     lines.push(`Repeating decimal block max len (.(xx)r): ${repeatBlockMaxLen}`);
@@ -701,6 +737,10 @@ function App() {
       inv_after: invAfter,
       pct_start: pctStart,
       pct_after: pctAfter,
+      subfact_start: subfactStart,
+      subfact_after: subfactAfter,
+      gamma_start: gammaStart,
+      gamma_after: gammaAfter,
       dec_start: decStart,
       repeat_start_max_len: repeatStartMaxLenClamped,
       repeat_block_max_len: repeatBlockMaxLenClamped,
@@ -742,7 +782,7 @@ function App() {
 
     setLog((prev) => [
       ...prev,
-      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} cbrt_start=${request.cbrt_start} cbrt_after=${request.cbrt_after} inv_start=${request.inv_start} inv_after=${request.inv_after} pct_start=${request.pct_start} pct_after=${request.pct_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
+      `Solve started: mode=${mode} digits=${request.digits} range=${request.min}..${request.max} concat=${request.concat} order=${request.order} sqrt_start=${request.sqrt_start_depth} sqrt_after=${request.sqrt_after_depth} fact_start=${request.fact_start_depth} fact_after=${request.fact_after_depth} dfact_start=${request.double_fact_start} dfact_after=${request.double_fact_after} sqr_start=${request.sqr_start} sqr_after=${request.sqr_after} cube_start=${request.cube_start} cube_after=${request.cube_after} cbrt_start=${request.cbrt_start} cbrt_after=${request.cbrt_after} inv_start=${request.inv_start} inv_after=${request.inv_after} pct_start=${request.pct_start} pct_after=${request.pct_after} subfact_start=${request.subfact_start} subfact_after=${request.subfact_after} gamma_start=${request.gamma_start} gamma_after=${request.gamma_after} dec=${request.dec_start} rep_max=${request.repeat_start_max_len} rep_block_max=${request.repeat_block_max_len}`,
     ]);
 
     if (mode === "best") {
@@ -1267,6 +1307,24 @@ function App() {
           <label className="check">
             <input
               type="checkbox"
+              checked={subfactStart}
+              onChange={(e) => setSubfactStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            subfactorial (!n) — integer-only
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={gammaStart}
+              onChange={(e) => setGammaStart(e.target.checked)}
+              disabled={isRunning}
+            />
+            gamma (gamma(n) = (n−1)!) — integer-only
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
               checked={decStart}
               onChange={(e) => setDecStart(e.target.checked)}
               disabled={isRunning}
@@ -1396,6 +1454,24 @@ function App() {
               disabled={isRunning}
             />
             percent (x%) after binary
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={subfactAfter}
+              onChange={(e) => setSubfactAfter(e.target.checked)}
+              disabled={isRunning}
+            />
+            subfactorial (!n) after binary — integer-only
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={gammaAfter}
+              onChange={(e) => setGammaAfter(e.target.checked)}
+              disabled={isRunning}
+            />
+            gamma (gamma(n) = (n−1)!) after binary — integer-only
           </label>
         </div>
         <div className="muted">More unary-after-binary ops (subfactorial, gamma, etc.) are planned.</div>

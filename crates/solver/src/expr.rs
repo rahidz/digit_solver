@@ -14,6 +14,8 @@ pub enum UnaryOp {
     Cbrt,
     Fact,
     DoubleFact,
+    Subfact,
+    Gamma,
     Inv,
     Pct,
     Sqr,
@@ -30,6 +32,8 @@ impl UnaryOp {
             Self::Cbrt => 4,
             Self::Fact => 6,
             Self::DoubleFact => 7,
+            Self::Subfact => 7,
+            Self::Gamma => 6,
             Self::Inv => 3,
             Self::Pct => 4,
             Self::Sqr => 3,
@@ -46,6 +50,8 @@ impl UnaryOp {
             Self::Cbrt => inner.value.checked_nth_root_int(3),
             Self::Fact => factorial(inner.value),
             Self::DoubleFact => double_factorial(inner.value),
+            Self::Subfact => subfactorial(inner.value),
+            Self::Gamma => gamma(inner.value),
             Self::Inv => inner.value.checked_pow_int(-1),
             Self::Pct => inner.value.checked_div(Rational::from_i64(100)),
             Self::Sqr => inner.value.checked_mul(inner.value),
@@ -70,6 +76,11 @@ impl UnaryOp {
                     format!("({})!!", inner.rendered())
                 }
             },
+            Self::Subfact => match &inner.kind {
+                ExprKind::Lit { .. } => format!("!{}", inner.rendered()),
+                ExprKind::Unary { .. } | ExprKind::Bin { .. } => format!("!({})", inner.rendered()),
+            },
+            Self::Gamma => format!("gamma({})", inner.rendered()),
             Self::Inv => format!("inv({})", inner.rendered()),
             Self::Pct => match &inner.kind {
                 ExprKind::Lit { .. } => format!("{}%", inner.rendered()),
@@ -169,6 +180,51 @@ fn double_factorial(value: Rational) -> Option<Rational> {
 
     let acc = i64::try_from(acc).ok()?;
     Some(Rational::from_i64(acc))
+}
+
+fn subfactorial(value: Rational) -> Option<Rational> {
+    // Derangements, aka subfactorial: !n
+    //
+    // Values grow quickly; keep a small cap and stay within i64 to fit our
+    // current Rational constructor.
+    const MAX_N: i64 = 20;
+
+    let n = value.to_i64_if_integer()?;
+    if !(0..=MAX_N).contains(&n) {
+        return None;
+    }
+
+    // Recurrence:
+    // !0 = 1
+    // !1 = 0
+    // !n = (n-1) * (!(n-1) + !(n-2))
+    let mut d0: i128 = 1;
+    if n == 0 {
+        return Some(Rational::from_i64(1));
+    }
+    let mut d1: i128 = 0;
+    if n == 1 {
+        return Some(Rational::from_i64(0));
+    }
+
+    for k in 2..=n {
+        let next = (k as i128 - 1).checked_mul(d1.checked_add(d0)?)?;
+        d0 = d1;
+        d1 = next;
+    }
+
+    let out = i64::try_from(d1).ok()?;
+    Some(Rational::from_i64(out))
+}
+
+fn gamma(value: Rational) -> Option<Rational> {
+    // For positive integers: Γ(n) = (n - 1)!
+    let n = value.to_i64_if_integer()?;
+    if n <= 0 {
+        return None;
+    }
+
+    factorial(Rational::from_i64(n - 1))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

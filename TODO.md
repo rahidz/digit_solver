@@ -241,11 +241,8 @@ Implement these only after the solver is stable and scoring is well-defined:
 - [x] Cube root `cbrt(x)` (exact-only, like `sqrt` / `root`)
 - [x] Reciprocal `inv(x)` (print as `inv(x)`; avoid `1/x` in output)
 - [x] Percent `x%` (treat as `x/100`, but do not print `/100`)
-- [ ] Subfactorial `!n` (derangements):
-  - [ ] define and implement integer-only domain
-- [ ] Gamma `Γ(x)`:
-  - [ ] support positive integers at minimum (`Γ(n) = (n−1)!`)
-  - [ ] decide if non-integers are supported (probably not in v1)
+- [x] Subfactorial `!n` (derangements)
+- [x] Gamma `gamma(n)` (integer-only; `gamma(n) = (n−1)!` for positive integers)
 
 ---
 

@@ -158,6 +158,22 @@ struct Cli {
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     pct_after: bool,
 
+    /// Enable subfactorial `!n` (derangements) on digit literals / concatenations
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    subfact_start: bool,
+
+    /// Enable subfactorial `!n` (derangements) after binary ops
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    subfact_after: bool,
+
+    /// Enable gamma `gamma(n) = (n-1)!` on digit literals / concatenations
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    gamma_start: bool,
+
+    /// Enable gamma `gamma(n) = (n-1)!` after binary ops
+    #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
+    gamma_after: bool,
+
     /// Enable decimal start numbers like `.8` or `.19`
     #[arg(long, default_value_t = false, action = clap::ArgAction::Set)]
     dec_start: bool,
@@ -242,6 +258,10 @@ fn main() {
         inv_after: cli.inv_after,
         pct_start: cli.pct_start,
         pct_after: cli.pct_after,
+        subfact_start: cli.subfact_start,
+        subfact_after: cli.subfact_after,
+        gamma_start: cli.gamma_start,
+        gamma_after: cli.gamma_after,
         dec_start: cli.dec_start,
         repeat_start_max_len: cli.repeat_start_max_len,
         repeat_block_max_len: cli.repeat_block_max_len,
@@ -471,6 +491,14 @@ fn render_text_report_best(
         config.pct_start, config.pct_after
     ));
     out.push_str(&format!(
+        "Unary subfactorial: start={}, after={}\n",
+        config.subfact_start, config.subfact_after
+    ));
+    out.push_str(&format!(
+        "Unary gamma: start={}, after={}\n",
+        config.gamma_start, config.gamma_after
+    ));
+    out.push_str(&format!(
         "Decimal start: {}\n",
         if config.dec_start { "yes" } else { "no" }
     ));
@@ -592,6 +620,14 @@ fn render_text_report_all(
     out.push_str(&format!(
         "Unary percent: start={}, after={}\n",
         config.pct_start, config.pct_after
+    ));
+    out.push_str(&format!(
+        "Unary subfactorial: start={}, after={}\n",
+        config.subfact_start, config.subfact_after
+    ));
+    out.push_str(&format!(
+        "Unary gamma: start={}, after={}\n",
+        config.gamma_start, config.gamma_after
     ));
     out.push_str(&format!(
         "Decimal start: {}\n",

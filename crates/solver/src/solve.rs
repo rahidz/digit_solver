@@ -175,6 +175,23 @@ pub struct SolveConfig {
     /// Enable percent `%` (divide by 100) applied after binary ops.
     pub pct_after: bool,
 
+    /// Enable subfactorial `!n` (derangements) applied to digit literals / concatenations.
+    ///
+    /// Exact-only and integer-only: `!n` is generated only when the value is a non-negative integer
+    /// within the solver's safety limits.
+    pub subfact_start: bool,
+
+    /// Enable subfactorial `!n` (derangements) applied after binary ops.
+    pub subfact_after: bool,
+
+    /// Enable gamma `gamma(x)` applied to digit literals / concatenations.
+    ///
+    /// Integer-only: for positive integers, `gamma(n) = (n-1)!`.
+    pub gamma_start: bool,
+
+    /// Enable gamma `gamma(x)` applied after binary ops.
+    pub gamma_after: bool,
+
     /// Enable decimal literals formed from digit sequences, printed like `.8` or `.19`.
     ///
     /// Semantics: for digit string `d1d2..dk`, `.d1d2..dk = (d1d2..dk) / 10^k`.
@@ -240,6 +257,10 @@ impl SolveConfig {
             inv_after: false,
             pct_start: false,
             pct_after: false,
+            subfact_start: false,
+            subfact_after: false,
+            gamma_start: false,
+            gamma_after: false,
             dec_start: false,
             repeat_start_max_len: 0,
             repeat_block_max_len: 0,
@@ -711,6 +732,24 @@ fn emit_unary_start(
     );
     emit_unary_chain(
         config,
+        base.clone(),
+        UnaryOp::Subfact,
+        if config.subfact_start { 1 } else { 0 },
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Gamma,
+        if config.gamma_start { 1 } else { 0 },
+        ExprOrigin::Start,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
         base,
         UnaryOp::DoubleFact,
         if config.double_fact_start { 1 } else { 0 },
@@ -785,6 +824,24 @@ fn emit_unary_after_binary(
         base.clone(),
         UnaryOp::Pct,
         if config.pct_after { 1 } else { 0 },
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Subfact,
+        if config.subfact_after { 1 } else { 0 },
+        ExprOrigin::AfterBinary,
+        out,
+        stats,
+    );
+    emit_unary_chain(
+        config,
+        base.clone(),
+        UnaryOp::Gamma,
+        if config.gamma_after { 1 } else { 0 },
         ExprOrigin::AfterBinary,
         out,
         stats,

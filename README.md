@@ -10,7 +10,7 @@ The project has a working solver, CLI, and a basic desktop UI:
 
 - Solver: `+ − × ÷`, parentheses, concatenation, digit order (Volgorde), and bounded “all solutions”
 - Binary ops: optional `^` and `root(n,x)` (exact-only, with safety limits; see `docs/decisions.md`)
-- Unary ops: `sqrt(x)`, `cbrt(x)`, `sqr(x)`, `cube(x)`, `inv(x)`, `x%`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
+- Unary ops: `sqrt(x)`, `cbrt(x)`, `sqr(x)`, `cube(x)`, `inv(x)`, `x%`, `!n` (subfactorial), `gamma(n)`, `x!`, `x!!`, `.digits`, `.digitsr`, `.(digits)r` (exact-only) with separate “start digits” vs “after binary” limits
 - Desktop UI: Solve + Settings tabs, cancel + preview, status panel (found/smallest missing/last found), optional expression-count instrumentation, settings persistence, save-to-file
 
 See `TODO.md` for what’s next (more unary ops like subfactorial/gamma, performance work, releases).
@@ -105,6 +105,16 @@ cargo run -p telraam-cli -- --digits 3,3,3 --min 0 --max 50 --inv-start true
 
 # Percent (x% = x/100)
 cargo run -p telraam-cli -- --digits 5,0,2 --min 0 --max 50 --pct-start true
+```
+
+Enable subfactorial / gamma:
+
+```bash
+# Subfactorial (!n) / derangements (integer-only)
+cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --subfact-start true
+
+# Gamma (gamma(n) = (n-1)!) (integer-only)
+cargo run -p telraam-cli -- --digits 4,4,4 --min 0 --max 50 --gamma-start true
 ```
 
 Enable decimals / repeating decimals:
