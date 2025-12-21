@@ -303,7 +303,7 @@ As operations grow, brute-force explodes. Invest in solver engineering:
 ## Milestone 8 — Professional distribution on GitHub
 
 - [ ] Create a clean release process:
-  - [ ] versioning + changelog
+  - [x] versioning + changelog
   - [ ] signed builds if feasible
   - [ ] artifacts for Windows/macOS/Linux
 - [ ] Add documentation:
