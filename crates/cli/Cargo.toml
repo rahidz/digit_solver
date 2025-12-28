@@ -15,5 +15,5 @@ digit-solver = { path = "../solver" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 blake3 = "1"
-directories = "5"
+directories = "6"
 rayon = "1"
